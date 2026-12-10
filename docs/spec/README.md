@@ -25,6 +25,7 @@ already has a row.
 |-----------------|---------------------------------------------------------------|-------------|
 | `<slug>.md`     | one line on what this file governs                            | implemented |
 | `control.md`    | the `control` skill's design, for agents editing the skill    | implemented |
+| `delegate.md`   | the `delegate` skill's design, for agents editing the skill   | draft       |
 | `design.md`     | the `design` skill's rules and how to add a designer's style  | implemented |
 | `fact-check.md` | the `fact-check` skill's design, for agents editing the skill | implemented |
 | `retro.md`      | the `retro` skill's design and its matrix test                | implemented |
