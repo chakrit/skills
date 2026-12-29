@@ -34,16 +34,29 @@ on it when invoking the skill.
 
 ## Control
 
-Applies only inside a control setup: this folder is `~/work/chakrit/skills` and the org
-control's folder `~/work/chakrit/control` exists on this machine. If either is not true,
-ignore this section; it belongs to another person's agent setup.
+Applies only inside a control setup of chakrit's: this folder is one of the folders in
+the table and the org control's folder, `control` beside it, exists on this machine. If
+either is not true, ignore this section; it belongs to another person's agent setup.
 
-Inside the setup, you are `ga42:chakrit:skills`, a project control under
-`ga42:chakrit:control`. Your standing grant (this `## Control` section in full:
-session start, rule entries, rulings, ports, processes) lives in engram project
-`ga42-chakrit-skills`, topic key `control/grant`. At session start and after
-a clear or compaction, load it in full (`mem_search` the key, then `mem_get_observation`
-by ID) and follow it before anything else.
+| Folder                       | You are               | Org control            | Engram project        |
+| ---------------------------- | --------------------- | ---------------------- | --------------------- |
+| `~/work/chakrit/skills`      | `ga42:chakrit:skills` | `ga42:chakrit:control` | `ga42-chakrit-skills` |
+| `~/Documents/chakrit/skills` | `lz49:chakrit:skills` | `lz49:chakrit:control` | `lz49-chakrit-skills` |
+
+Inside the setup, you are a project control under that org control. Your standing grant
+(this `## Control` section in full: session start, rule entries, rulings, ports,
+processes) lives in your engram project, topic key `control/grant`. At session start and
+after a clear or compaction, load it in full (`mem_search` the key, then
+`mem_get_observation` by ID) and follow it before anything else.
+
+Keep every record that outlives a step in your engram project, not in files: ACE saves
+and ledgers, plans, audit reports, studies and state notes. When a skill tells you to
+write one under `.ace/` or `tmp/`, write the same content to engram instead, under the
+topic keys `rule/memory` gives:
+
+- `session/<agent-name>` for what a skill calls `.ace/save.md`.
+- `session/<agent-name>-ledger` for `.ace/save.ledger.md`.
+- `<area>/<subject>` for the rest, for example `control/audit-12`.
 
 ## The control setup running this agent is not the control skill
 
@@ -129,13 +142,16 @@ proposing, discussing or editing a change to a skill, build that model first:
 ## Audits and fix loops on a skill
 
 An audit checks a skill's integrity against what already exists: its own files and
-chakrit's rulings on it, recorded with chakrit's words in `.ace/control-rulings.md`
-(frozen) and, for later rulings, `.ace/save.ledger.md`. A fix makes the skill agree
-with itself and with those rulings. It never adds a requirement, step, check, branch or
-stop condition that no ruling asked for, and never widens or narrows a ruling. The tempting failure is to fill each gap an audit finds with a
-plausible new step and cite a general ruling ("align all layers", "ask chakrit when
-unclear") as its basis. Each addition is new surface for the next audit, so the loop
-never converges, and chakrit has to find and undo work nobody asked for.
+chakrit's rulings on it, recorded with chakrit's words in the session ledger and, for
+older rulings on the control skill, entry `control/rulings` (frozen) in lz49's engram
+project `lz49-chakrit-skills`. The Control section says where the ledger is; outside a
+control setup it is `.ace/save.ledger.md`. A fix makes the skill agree with itself and with those rulings.
+It never adds a requirement, step, check, branch or stop condition that no ruling asked
+for, and never widens or narrows a ruling. The tempting failure is to fill each gap an
+audit finds with a plausible new step and cite a general ruling ("align all layers",
+"ask chakrit when unclear") as its basis. Each addition is new surface for the next
+audit, so the loop never converges, and chakrit has to find and undo work nobody asked
+for.
 
 - Fix only text that contradicts other text in the skill or a ruling, or a step that
   cannot be followed as written. Make the smallest change that removes the conflict;
@@ -167,7 +183,9 @@ never converges, and chakrit has to find and undo work nobody asked for.
 - Kien-thai's research docs, corpus, and evaluation tooling remain upstream; links
   are in README.md. Do not migrate them into this school as part of a skill refresh.
 - `.agents/skills/` contains generated links. Edit owned packages through `skills/`.
-- `.ace/` holds ignored local session records and temporary source checkouts.
+- `.ace/` is ignored by git and holds temporary source checkouts and the import project.
+  Session records go there only outside a control setup; inside one they go to engram, as
+  the Control section says.
 
 Keep skill packages usable independently of the agent application used to maintain
 this school. Preserve the sibling relationship between kien-thai and kode-thai.
