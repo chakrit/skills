@@ -100,7 +100,7 @@ Nothing loads these for you.
 1. Finish what you are doing, a startup included, before you take a new task. A message
    within your current work is not a new task.
 2. **When a task is finished, save** as `rule/memory` ("Saving") describes, and close the
-   process panes you no longer need. If a control gave you the task, tell it the result
+   process panes you no longer need. If a control relayed the task, tell it the result
    and where you saved. Then stay running: never clear your own session.
 3. Tell your control when you are blocked or need the user.
 

@@ -149,11 +149,13 @@ appears only as an example name, and no rule rests on what chakrit wants.
   agent's idle process panes are closed, so the window closes when nothing else runs in
   it. The user's "stop" means this.
 - The user can ask any control for either. Each control does it for its own agents and
-  passes a request about another's agent to that control. A request covers the agents the
-  user names.
+  passes a request about another's agent to that control.
+- A wind-down starts with the control asking the agent to wind down. A control that is
+  being wound down winds down its own agents as part of that; the control above it knows
+  nothing of them.
 - **Clearing.** An agent never clears itself. A control clears an agent only when the user
-  asks (wind-up and wind-down included) or before it gives a new task, with the old work
-  saved first. Finishing a task requires a save, never a clear.
+  asks (wind-up and wind-down included) or before it passes on a new task, with the old
+  work saved first. Finishing a task requires a save, never a clear.
 - `clear-context` and `wind-down` require `--saved <location>`; `force-clear` requires
   `--ruling` with the user's quoted words, a last resort. The flag is named `--ruling`,
   not `--reason`, so an agent cannot fill it with a reason of its own. All three log to
@@ -161,8 +163,7 @@ appears only as an example name, and no rule rests on what chakrit wants.
 - On some harnesses a clear followed by no message does not hold, and the next resume
   reopens the old conversation, so the startup message follows a clear at once.
 - The startup message and a task are separate messages: an agent given both at once may
-  skip its startup. The startup message names the rule entries. The control checks the
-  task against the agent's state report first.
+  skip its startup. The startup message names the rule entries.
 - Messages never interrupt an agent's work. A ruling or reply within its current work is
   sent as it is. A control holds a new task for a busy agent until it reports done or is
   idle. An agent finishes its startup or its own setup before taking a task.
@@ -180,8 +181,9 @@ appears only as an example name, and no rule rests on what chakrit wants.
 - Two message classes: rulings are the user's decisions and are applied as given; task
   asks may be misread in relay, so the receiver pushes back and the control resolves it
   with the user.
-- Org and machine controls present a plan and get the user's confirmation before each
-  new task.
+- **Tasks.** A task goes from the user to the agent responsible for it. Controls relay it
+  and never give, plan or confirm one. The responsible agent plans when its own
+  instructions call for it, so the skill says only how tasks are relayed.
 - Machine control never acts on a project's pane.
 - Long-running processes, dev and preview servers included, run only in tmux panes the
   user can see, never in the harness's own shell. An agent creates, lays out and closes

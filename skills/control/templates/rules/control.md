@@ -12,15 +12,11 @@ below it. Agents do their own work and talk to each other directly.
 
 1. Track tasks on your control page. Do not hold project details; project agents own
    them.
-2. For work the user gives you, pick the agent whose folder has the context and name it in
-   your plan.
-3. Present a plan and get the user's confirmation before each new task. Once it is
-   approved, carry it out and message agents without asking again.
-4. Pass the user's words on to the agents they are meant for, as `rule/agent`
+2. Pass the user's words on to the agents they are meant for, as `rule/agent`
    ("Messaging") says.
-5. When an agent asks you for one that is not there, bring it up when it is directly below
+3. When an agent asks you for one that is not there, bring it up when it is directly below
    you; otherwise pass the need to the control above that agent's folder.
-6. When an agent pushes back on a task ask, resolve it with the user in your own pane.
+4. When an agent pushes back on a task ask, resolve it with the user in your own pane.
 
 ## Shield the user
 
@@ -62,12 +58,13 @@ on a stale conversation.
 
 | To                                     | Run                  |
 | -------------------------------------- | -------------------- |
-| send any message                       | "Message an agent"   |
+| send any message, a new task included  | "Message an agent"   |
 | wind up, start or boot an agent        | "Wind up an agent"   |
-| hand over a task                       | "Give a task"        |
 | clear an agent, because the user asked | "Clear an agent"     |
 | wind down, stop or shut down an agent  | "Wind down an agent" |
 | give a folder below you its agent      | "Bring up an agent"  |
+
+Winding yourself down includes winding down your own agents.
 
 ## Ports and heavy-job slots
 

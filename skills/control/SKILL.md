@@ -53,7 +53,7 @@ Use these names exactly, in every file and message.
 | Grant           | `control/grant` in an agent's own engram project: the rulings about it and its port block.                         |
 | Registry        | A file a control keeps to track shared things (ports, heavy-job slots, members).                                   |
 | Ruling          | The user's decision, quoted with name and date, relayed by a control.                                              |
-| Task ask        | Work the user asked a control to hand to an agent.                                                                 |
+| Task ask        | The user's request for work, relayed to an agent by a control.                                                     |
 | Wind-up         | The agent's harness is running in its folder, in a clean and saved state.                                          |
 | Wind-down       | The agent is saved, cleared and closed. The user's "stop" for an agent means this.                                 |
 | Control page    | `control.html` in a control repo, the page the user checks.                                                        |

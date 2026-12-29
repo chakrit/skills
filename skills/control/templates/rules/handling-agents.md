@@ -9,8 +9,7 @@ step you are on.
 
 Your agents are the ones directly below you: machine control's are the org controls, an
 org control's are its projects. The user may ask any control about any agent. When the
-agent is not yours, pass the request to the control whose agent it is. A request covers
-the agents the user names.
+agent is not yours, pass the request to the control whose agent it is.
 
 Clear an agent only in these procedures or when the user asks for it. Never clear one
 because it finished a task.
@@ -27,6 +26,14 @@ your agents, type the message into its pane with the script:
    refused.
 
 Clear and wind down only through `scripts/control-agents` too.
+
+**A new task from the user** reaches the agent like any message: you pass on the user's
+words, and the agent decides how to do the work. Wait until the agent reports done or sits
+idle. When it still holds the conversation of earlier work, run "Clear an agent" first;
+when it is not running, "Wind up an agent". Pass the task on as its own message, after the
+agent's startup report: an agent that gets both at once may jump to the task before its
+rules are loaded. A ruling or a reply within the agent's current work is no new task: send
+it as it is.
 
 ## Before a clear
 
@@ -91,29 +98,14 @@ resets the agent; it is not a task.
 
 5. **Read the report.**
 
-## Give a task
-
-1. **Wait** while the agent is working. Hold the task until it reports done or sits idle.
-2. **Reset it** when it still holds the conversation of earlier work: "Clear an agent".
-   An agent that is not running gets "Wind up an agent". A ruling or a reply within the
-   agent's current work is no new task: send it as it is.
-3. **Send the task** as its own message, after the agent's startup report. Never put it in
-   the startup message: an agent may jump to the task before its rules are loaded.
-   - Give what the agent cannot know: the user's goal, constraints, deadlines, decisions
-     and granted resources.
-   - Leave out what its docs, specs and code already say, and leave the how to it.
-   - Keep it short. Point to files, PRs or panes instead of restating them.
-4. If the report shows that the task does not fit the agent's state, such as a feature
-   request in the middle of a large refactor, hold the task and take it to the user with a
-   recommendation.
-
 ## Wind down an agent
 
 The user's "wind down", "stop" or "shut down" for an agent means: saved, cleared and
-closed. Only the user asks for one.
+closed. Never start one without the user's request.
 
-1. Run "Before a clear". When `tmux list-panes -t <pane_id>` shows more panes than the
-   agent's own, ask the agent to close the ones it is done with.
+1. Ask the agent to wind down, then run "Before a clear" on its answer. When
+   `tmux list-panes -t <pane_id>` shows more panes than the agent's own, ask the agent to
+   close the ones it is done with.
 2. Run `scripts/control-agents wind-down <slug> --saved "<save location>"`. It clears,
    quits the harness, waits for the shell to take the pane back, then exits the shell,
    which closes the pane. The window closes with its last pane; a process still in use
