@@ -201,11 +201,12 @@ appears only as an example name, and no rule rests on what chakrit wants.
   not a required set. Machine control's live in `registries.data.js`, shown in its
   `control.html`; an org control's are Markdown files under `registries/`.
 - Agent rows hold the slug and Status only; no script reads a registry. The script finds
-  a running agent's pane by the tmux pane option `@agent <agent name>`, which the agent
-  sets at every startup and a control may set early to reach the pane. The script never
-  looks up a folder: it reads the tagged pane's folder and refuses the pane unless that
-  folder sits at the agent's level and its name gives the agent's slug. It refuses the
-  slug `control`, which would match an org control's own tag as one of its projects.
+  a running agent's pane by the tmux pane option `@agent <agent name>`. `start` sets it,
+  the agent sets it again at every startup, and a control may set it early on a pane the
+  user opened. The script reads the tagged pane's folder and refuses the pane unless that
+  folder sits at the agent's level and its name gives the agent's slug. Only `start` looks
+  up a folder from a slug. The script refuses the slug `control`, which would match an org
+  control's own tag as one of its projects.
 - Ports and heavy-job slots go from machine control to org controls to projects; a project
   never bypasses its org control. Only machine control records slots.
 - **Priority.** An org the user prioritizes gets every slot lent to its control, which
@@ -235,10 +236,21 @@ appears only as an example name, and no rule rests on what chakrit wants.
   its agents' names from the folder layout, finds their panes by tag, talks to the tmux
   server it runs in, and hard-codes the harness slash commands. Controls copy it and
   may adapt it.
-- It targets panes only by tmux ID, re-checks the pane before typing, and never changes
-  windows or layout, except that wind-down's exit closes the agent's pane.
+- `start` is how a control starts an agent, and `start-control` how any agent starts the
+  control above it. The caller gives a slug or nothing, plus the harness's start command;
+  the script works out the folder, window name and tag, so no agent builds a name or
+  passes a pane ID by hand. The harness runs inside a shell, never as the window's command.
+- `start` never reads what `tmux new-window` prints or its exit code. The user's tmux hooks
+  run inside that command, and a failing one exits 1 with the window open and mixes its
+  message into the output (tmux 3.8a). The script finds the new pane by comparing the pane
+  list before and after, by window name and start folder, and types nothing unless there is
+  exactly one.
+- It targets panes only by tmux ID and re-checks a running agent's pane before typing. It
+  changes windows in two cases only: `start` opens one, and wind-down's exit closes the
+  agent's pane.
 - `rename-self` is for every agent. It types only into the pane it is called from
-  (`TMUX_PANE`) and takes the name from that pane's folder, at any of the three levels.
+  (`TMUX_PANE`) and takes the name from that pane's folder, at any of the three levels. It
+  prints what it typed, since the harness renames the session only after it returns.
 - It never types over the user. It refuses another agent's pane that a client is viewing.
   The caller's own pane may be viewed, so there it refuses when a key reached the pane
   since the command started (tmux `client_activity`, which pasted buffers do not move).

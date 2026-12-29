@@ -53,12 +53,8 @@ folders.
 When you need your control and it is not running, start it, then send it your message. It
 does its own startup.
 
-Start an agent's harness inside a shell in its own tmux window, never as the window's
-command and never with `exec`:
-
 ```sh
-tmux new-window -d -P -F '#{pane_id}' -c <folder>
-tmux send-keys -t <pane_id> '<start command>' Enter
+~/Documents/control/scripts/control-agents start-control --command '<start command>'
 ```
 
 The start command is the one that started your own session. Your shell's ancestors show
@@ -121,7 +117,8 @@ Your control hands these out. Ask it, never a level above it.
    start dev and preview servers this way.
 2. Keep the harness on the left at 62% of the width and one pane per process stacked on
    the right. The harness must be the window's first pane. Target `"$TMUX_PANE"` as
-   written: an untargeted or mistyped target lands in whatever window the user is viewing.
+   written, and any other pane by an ID you have read (`%` and digits): an empty, missing
+   or mistyped target lands in whatever window the user is viewing.
 
    ```sh
    tmux split-window -d -P -F '#{pane_id}' -t "$TMUX_PANE" -c <folder>   # once per process

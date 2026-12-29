@@ -73,13 +73,20 @@ resets the agent; it is not a task.
 
 1. **Find it.** `scripts/control-agents list` prints the tagged panes. An agent the user
    started may not be tagged yet: look for a harness in a pane open in the agent's folder,
-   and tag that pane with the last command in step 2.
-2. **Start it** when it is not running, as `rule/agent` ("Your control") says to start a
-   harness. Then tag its pane, so the script can reach it:
+   and tag that pane, so the script can reach it:
 
    ```sh
    tmux set-option -p -t <pane_id> @agent <agent name>
    ```
+
+2. **Start it** when it is not running. The script opens and names its window, tags its
+   pane and types the start command, which `rule/agent` ("Your control") says how to find:
+
+   ```sh
+   scripts/control-agents start <slug> --command '<start command>'
+   ```
+
+   Run it once per agent; several may run at once.
 
 3. **Save and clear** the old conversation: "Before a clear", then the `clear-context`
    command from "Clear an agent". Skip this only for a session started new.

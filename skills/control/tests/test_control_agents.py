@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 from pathlib import Path
 import runpy
+import tempfile
 from types import SimpleNamespace
 import unittest
 
@@ -167,6 +168,87 @@ class OwnAgentTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "typing"):
                     agents.check_not_typing(
                         WEB, agents.parse_clients(f"%7\t{activity}\n"), 100)
+
+
+class SeatTest(unittest.TestCase):
+    """`start` takes a slug and works out folder, tag and window name; see
+    docs/spec/control.md "Script"."""
+
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.documents = Path(directory.name)
+        for folder in ("control", "acme/control", "acme/API v2", "AppBaoBao/control",
+                       "other/web"):
+            (self.documents / folder).mkdir(parents=True)
+
+    def test_slug_gives_the_folder_name_and_window(self) -> None:
+        machine = agents.MachineControl("lz49", self.documents)
+        acme = agents.OrgControl("lz49", self.documents / "acme")
+        for scope, slug, folder, name, window in (
+                (machine, "appbaobao", "AppBaoBao/control", "lz49:appbaobao:control",
+                 "appbaobao:control"),
+                (acme, "api-v2", "acme/API v2", "lz49:acme:api-v2", "acme:api-v2")):
+            with self.subTest(slug=slug):
+                seat = agents.find_seat(scope, slug)
+                self.assertEqual((seat.folder, seat.name, seat.window),
+                                 (self.documents / folder, name, window))
+
+    def test_slug_of_no_folder_is_refused(self) -> None:
+        machine = agents.MachineControl("lz49", self.documents)
+        for slug in ("other", "nobody", "control", ""):
+            with self.subTest(slug=slug):
+                with self.assertRaises(ValueError):
+                    agents.find_seat(machine, slug)
+
+    def test_slug_of_several_folders_is_refused_naming_them(self) -> None:
+        (self.documents / "acme/api-v2").mkdir()
+        with self.assertRaisesRegex(ValueError, "API v2.*api-v2|api-v2.*API v2"):
+            agents.find_seat(agents.OrgControl("lz49", self.documents / "acme"), "api-v2")
+
+    def test_control_above_is_one_level_up(self) -> None:
+        for folder, above, window in (("acme/web", "acme/control", "acme:control"),
+                                      ("acme/control", "control", "control")):
+            with self.subTest(folder=folder):
+                agent = agents.own_agent(DOCUMENTS, "lz49", DOCUMENTS / folder, "%7")
+                seat = agents.control_above(DOCUMENTS, agent)
+                self.assertEqual((seat.folder, seat.window), (DOCUMENTS / above, window))
+
+    def test_machine_control_has_no_control_above(self) -> None:
+        agent = agents.own_agent(DOCUMENTS, "lz49", DOCUMENTS / "control", "%6")
+        with self.assertRaisesRegex(ValueError, "no control above"):
+            agents.control_above(DOCUMENTS, agent)
+
+
+class StartTest(unittest.TestCase):
+    """The new pane is found by what it is, never by what `tmux new-window` prints."""
+
+    SEAT = agents.Seat(ACME, "docs", DOCUMENTS / "acme/docs")
+
+    def test_the_new_pane_is_told_from_older_and_unrelated_ones(self) -> None:
+        after = agents.parse_opened(f"%1\tacme:docs\t{DOCUMENTS}/acme/docs\n"
+                                    f"%20\tacme:web\t{DOCUMENTS}/acme/web\n"
+                                    f"%21\tacme:docs\t{DOCUMENTS}/acme/docs\n"
+                                    f"%22\tacme:docs\t{HOME}\n")
+        self.assertEqual(agents.new_pane(self.SEAT, {"%1"}, after, ""), "%21")
+
+    def test_no_new_pane_is_refused_with_what_tmux_said(self) -> None:
+        after = agents.parse_opened(f"%1\tacme:docs\t{DOCUMENTS}/acme/docs\n")
+        with self.assertRaisesRegex(ValueError, "docs: .*nothing was typed.*no space"):
+            agents.new_pane(self.SEAT, {"%1"}, after, "no space for a new pane")
+
+    def test_agent_with_a_tagged_pane_is_not_started_again(self) -> None:
+        with self.assertRaisesRegex(ValueError, "^web: .*%7"):
+            agents.check_not_started(agents.Seat(ACME, "web", DOCUMENTS / "acme/web"),
+                                     PANES)
+        agents.check_not_started(self.SEAT, PANES)
+
+    def test_start_command_must_be_one_printed_line(self) -> None:
+        for command in ("", "  ", "ace\nrm x", "a\tb"):
+            with self.subTest(command=command):
+                with self.assertRaisesRegex(ValueError, "--command"):
+                    agents.check_start_command(command)
+        agents.check_start_command("ace new")
 
 
 class ForegroundTest(unittest.TestCase):

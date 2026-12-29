@@ -2,8 +2,8 @@
 # /// script
 # requires-python = ">=3.10"
 # ///
-"""Read and type into the panes of the agents this control manages, and rename the
-session of the agent that calls it.
+"""Start the agents this control manages, read and type into their panes, and rename
+the session of the agent that calls it.
 
 Reference script for the control skill. Run it from the control repo's scripts/,
 inside the tmux server that holds the agents. Each agent's pane carries the tmux pane
@@ -13,12 +13,14 @@ its org control manages. <org> and <project> are slugs: the folder name lowercas
 character other than a-z, 0-9, `.`, `_` and `-` turned into `-`. The script finds the
 one pane tagged with the name a slug gives, refuses when none or several carry it, and
 checks before each keystroke that the pane sits in a folder whose name gives that slug.
-It never sets the tag, and never creates, renames, resizes or moves windows or panes.
-Only wind-down ends one: it exits the harness and then the pane's shell, which closes
-the pane.
 
-rename-self is for every agent, whatever its level: it types only into the pane it is
-called from, and takes the name from that pane's folder.
+start opens an agent's window, names it, tags its pane and types the start command into
+the shell there. wind-down exits the harness and then the pane's shell, which closes the
+pane. Nothing else here creates, renames, resizes, moves or ends a window or pane.
+
+rename-self and start-control are for every agent, whatever its level. Both take the
+caller's name from the folder of the pane they are called from. rename-self types only
+into that pane; start-control starts the control one level up.
 """
 
 import argparse
@@ -83,6 +85,9 @@ class MachineControl:
     def name(self, slug: str) -> str:
         return f"{self.machine}:{slug}:control"
 
+    def folders(self) -> list[Path]:
+        return sorted(self.documents.glob("*/control"))
+
     def slug_in(self, name: str) -> str:
         return name.removeprefix(f"{self.machine}:").removesuffix(":control")
 
@@ -102,6 +107,9 @@ class OrgControl:
 
     def name(self, slug: str) -> str:
         return f"{self.machine}:{slug_of(self.org.name)}:{slug}"
+
+    def folders(self) -> list[Path]:
+        return sorted(path for path in self.org.iterdir() if path.is_dir())
 
     def slug_in(self, name: str) -> str:
         return name.removeprefix(f"{self.machine}:{slug_of(self.org.name)}:")
@@ -127,6 +135,30 @@ class Agent:
     @property
     def name(self) -> str:
         return self.scope.name(self.slug)
+
+
+@dataclass(frozen=True)
+class Seat:
+    """Where an agent runs, before it has a pane."""
+    scope: Machine | Scope
+    slug: str
+    folder: Path
+
+    @property
+    def name(self) -> str:
+        return self.scope.name(self.slug)
+
+    @property
+    def window(self) -> str:
+        return self.name.removeprefix(f"{self.scope.machine}:")
+
+
+@dataclass(frozen=True)
+class Opened:
+    """A pane, its window's name and the folder it was opened in."""
+    pane: str
+    window: str
+    folder: Path
 
 
 @dataclass(frozen=True)
@@ -165,9 +197,69 @@ def parse_tagged(text: str) -> list[Tagged]:
     return [Tagged(pane, Path(folder), name) for pane, folder, name in fields if name]
 
 
-def find_agent(scope: Scope, slug: str, tagged: list[Tagged]) -> Agent:
+def parse_opened(text: str) -> list[Opened]:
+    fields = (line.split("\t", 2) for line in text.splitlines())
+    return [Opened(pane, window, Path(folder)) for pane, window, folder in fields]
+
+
+def check_slug(slug: str) -> None:
     if not is_slug(slug):
         raise ValueError(f"{slug!r} is not a slug of an agent this control manages")
+
+
+def find_seat(scope: Scope, slug: str) -> Seat:
+    check_slug(slug)
+    folders = [folder for folder in scope.folders() if scope.slug_at(folder) == slug]
+
+    if not folders:
+        raise ValueError(f"{slug}: no folder of an agent this control manages gives "
+                         "this slug")
+    if len(folders) > 1:
+        raise ValueError(f"{slug}: {', '.join(map(str, folders))} all give this slug")
+    return Seat(scope, slug, folders[0])
+
+
+def control_above(documents: Path, agent: Agent) -> Seat:
+    """The control one level up from `agent`."""
+    if isinstance(agent.scope, OrgControl):
+        org = agent.scope.org
+        return Seat(MachineControl(agent.scope.machine, documents), slug_of(org.name),
+                    org / "control")
+    if isinstance(agent.scope, MachineControl):
+        return Seat(Machine(agent.scope.machine, documents), "control",
+                    documents / "control")
+
+    raise ValueError(f"{agent.name} has no control above it")
+
+
+def check_not_started(seat: Seat, tagged: list[Tagged]) -> None:
+    panes = [entry.pane for entry in tagged if entry.name == seat.name]
+    if panes:
+        raise ValueError(f"{seat.slug}: already has a pane, {', '.join(panes)}, tagged "
+                         f"@agent {seat.name}; nothing was started")
+
+
+def check_start_command(start_command: str) -> None:
+    if not (start_command.strip() and start_command.isprintable()):
+        raise ValueError("pass --command with the command that starts the harness, on "
+                         "one line")
+
+
+def new_pane(seat: Seat, before: set[str], after: list[Opened], tmux_said: str) -> str:
+    """The pane opened for `seat` since `before`. Two starts at once each find their own,
+    by window name and folder."""
+    panes = [entry.pane for entry in after if entry.pane not in before
+             and (entry.window, entry.folder) == (seat.window, seat.folder)]
+    if len(panes) != 1:
+        raise ValueError(f"{seat.slug}: expected one new pane for {seat.window} in "
+                         f"{seat.folder}, found {len(panes)}; nothing was typed; tmux "
+                         f"said: {tmux_said.strip() or 'nothing'}")
+
+    return panes[0]
+
+
+def find_agent(scope: Scope, slug: str, tagged: list[Tagged]) -> Agent:
+    check_slug(slug)
 
     name = scope.name(slug)
     panes = [entry.pane for entry in tagged if entry.name == name]
@@ -397,6 +489,40 @@ def paste_and_submit(entry: Agent, text: str, check_free: Callable[[], None]) ->
     tmux("send-keys", "-t", entry.pane, "Enter")
 
 
+def opened_panes() -> list[Opened]:
+    return parse_opened(tmux("list-panes", "-a", "-F",
+                             "#{pane_id}\t#{window_name}\t#{pane_start_path}"))
+
+
+def open_window(seat: Seat) -> str:
+    """Open the agent's window in the background and return its pane.
+
+    The user's tmux hooks run inside new-window: a hook that fails makes it exit 1 with
+    the window open, and adds its message to the output. So neither is read as the
+    result; the pane is looked up.
+    """
+    before = {entry.pane for entry in opened_panes()}
+    attempt = subprocess.run(["tmux", "new-window", "-d", "-n", seat.window,
+                              "-c", str(seat.folder)],
+                             capture_output=True, text=True, check=False)
+    return new_pane(seat, before, opened_panes(), attempt.stdout + attempt.stderr)
+
+
+def start(seat: Seat, start_command: str, tagged: list[Tagged]) -> str:
+    """Start the harness from a shell, so quitting it leaves the pane for wind-down."""
+    check_start_command(start_command)
+    check_not_started(seat, tagged)
+    if not seat.folder.is_dir():
+        raise ValueError(f"{seat.slug}: {seat.folder} does not exist")
+
+    pane = open_window(seat)
+    tmux("set-option", "-p", "-t", pane, "@agent", seat.name)
+    tmux("send-keys", "-t", pane, "-l", start_command)
+    tmux("send-keys", "-t", pane, "Enter")
+
+    return f"{seat.slug}\t{pane}\t{seat.folder}\n"
+
+
 def clear(entry: Agent, record: str, repository: Path) -> None:
     type_line(entry, "/clear")
     append_clear_record(repository, record)
@@ -449,6 +575,20 @@ def main(arguments: list[str]) -> int:
     actions = commands.add_subparsers(dest="command", required=True)
     actions.add_parser("list", help="print the tagged panes of the agents this control "
                        "manages: slug, pane and folder")
+    command_help = "the command that starts the harness, as typed in a shell"
+    starting = actions.add_parser(
+        "start", help="open the agent's window, tag its pane and start its harness",
+        epilog="Prints slug, pane and folder. Run it once per agent. Refuses an agent "
+               "that already has a tagged pane.")
+    starting.add_argument("slug")
+    starting.add_argument("--command", dest="start_command", required=True,
+                          metavar="COMMAND", help=command_help)
+    starting_control = actions.add_parser(
+        "start-control", help="start the control one level above the calling agent",
+        epilog="Run it from the agent's own pane. Prints the control's slug, pane and "
+               "folder. Refuses when the control already has a tagged pane.")
+    starting_control.add_argument("--command", dest="start_command", required=True,
+                                  metavar="COMMAND", help=command_help)
     actions.add_parser(
         "inspect", help="print the agent's pane and 200 lines of its history",
         epilog=f"Records when the pane last printed in {INSPECTIONS}, which send checks."
@@ -485,21 +625,21 @@ def main(arguments: list[str]) -> int:
     actions.add_parser(
         "rename-self", help="type /rename with the calling agent's own name into its pane",
         epilog="Run it from the agent's own pane. Refuses while the prompt holds typed "
-               "input or someone is typing.")
+               "input or someone is typing. The harness renames the session after this "
+               "command returns.")
     options = commands.parse_args(arguments)
 
     repository = Path(__file__).resolve().parent.parent
     try:
         home = Path.home().resolve()
         machine = command("hostname", "-s").strip().lower()
-        if options.command == "rename-self":
-            rename_own_session(calling_agent(home / "Documents", machine))
-            return 0
-
-        scope = control_scope(repository, home, machine)
         tagged = parse_tagged(tmux("list-panes", "-a", "-F",
                                    "#{pane_id}\t#{pane_current_path}\t#{@agent}"))
-        output = run(options, scope, tagged, repository)
+        if options.command in ("rename-self", "start-control"):
+            output = run_for_caller(options, home / "Documents", machine, tagged)
+        else:
+            output = run(options, control_scope(repository, home, machine), tagged,
+                         repository)
     except subprocess.CalledProcessError as error:
         print(f"control-agents: {error.cmd[0]}: {error.stderr.strip()}", file=sys.stderr)
         return 1
@@ -514,17 +654,30 @@ def main(arguments: list[str]) -> int:
 def calling_agent(documents: Path, machine: str) -> Agent:
     pane = os.environ.get("TMUX_PANE", "")
     if not PANE.fullmatch(pane):
-        raise ValueError("rename-self runs inside the agent's own tmux pane; TMUX_PANE "
+        raise ValueError("this command runs inside the agent's own tmux pane; TMUX_PANE "
                          "names none")
 
     folder = tmux("display-message", "-p", "-t", pane, "#{pane_current_path}")
     return own_agent(documents, machine, Path(folder.rstrip("\n")), pane)
 
 
+def run_for_caller(options: argparse.Namespace, documents: Path, machine: str,
+                   tagged: list[Tagged]) -> str:
+    caller = calling_agent(documents, machine)
+    if options.command == "start-control":
+        return start(control_above(documents, caller), options.start_command, tagged)
+
+    rename_own_session(caller)
+    return (f"typed /rename {caller.name}; the harness renames the session after this "
+            "command returns\n")
+
+
 def run(options: argparse.Namespace, scope: Scope, tagged: list[Tagged],
         repository: Path) -> str:
     if options.command == "list":
         return listing(scope, tagged)
+    if options.command == "start":
+        return start(find_seat(scope, options.slug), options.start_command, tagged)
     entry = find_agent(scope, options.slug, tagged)
     now = datetime.now().astimezone()
 
