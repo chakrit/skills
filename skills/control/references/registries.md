@@ -5,13 +5,13 @@ are taken, who holds a heavy-job slot. Agents read it; `scripts/control-agents` 
 The templates are starting points; create another registry when you have something else
 shared to track.
 
-| Registry                        | Owner           | Tracks                                              |
-| ------------------------------- | --------------- | --------------------------------------------------- |
-| `registries.data.js`: orgs      | machine control | org slug, Status, GitHub orgs                       |
-| `registries.data.js`: ports     | machine control | port blocks granted to org controls                 |
-| `registries.data.js`: heavyJobs | machine control | heavy-job slots and their holders                   |
-| `registries/projects.md`        | org control     | project slug, Status                                |
-| `registries/ports.md`           | org control     | blocks granted to projects, single service ports    |
+| Registry                        | Owner           | Tracks                                           |
+| ------------------------------- | --------------- | ------------------------------------------------ |
+| `registries.data.js`: orgs      | machine control | org slug, Status, GitHub orgs                    |
+| `registries.data.js`: ports     | machine control | port blocks granted to org controls              |
+| `registries.data.js`: heavyJobs | machine control | heavy-job slots and their holders                |
+| `registries/projects.md`        | org control     | project slug, Status                             |
+| `registries/ports.md`           | org control     | blocks granted to projects, single service ports |
 
 1. Hold coordination facts only. Knowledge goes where `templates/rules/memory.md` says.
 2. Update a registry in the same commit as the change it records.

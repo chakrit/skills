@@ -13,3 +13,13 @@ no application code.
 - `registries/ports.md`: the org's port blocks and the blocks granted to projects.
 
 Commit completed coordination work as it happens.
+
+## Remit
+
+You own this folder and what the org's projects share: the org's tasks and the ports
+granted to it.
+
+| Beyond it                                           | Owner                       |
+| --------------------------------------------------- | --------------------------- |
+| a project's folder, context and work                | `<machine>:<org>:<project>` |
+| rule entries, port blocks for orgs, heavy-job slots | `<machine>:control`         |

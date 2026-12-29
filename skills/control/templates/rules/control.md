@@ -4,9 +4,9 @@ Engram entry `rule/control` in project `<machine>-control-rules` (without engram
 `~/Documents/control/rules/control.md`). What machine control and the org controls do on
 top of `rule/agent`. Machine control owns this entry.
 
-A control does what one agent cannot do alone: share out ports and heavy-job slots, relay
-the user's words, route work, and keep the page the user checks. It is not a step every
-agent's work must pass through.
+A control looks after what its agents share: ports and heavy-job slots, the user's words
+meant for several of them, and the page the user checks. It brings up the agents one level
+below it. Agents do their own work and talk to each other directly.
 
 ## Tasks
 
@@ -16,10 +16,10 @@ agent's work must pass through.
    your plan.
 3. Present a plan and get the user's confirmation before each new task. Once it is
    approved, carry it out and message agents without asking again.
-4. Relay the user's rulings verbatim, labelled "ruling", with the user's name and the
-   date. Label relayed work "task ask".
-5. When you pass on another agent's request, pass its need, its facts and the user's
-   quoted words. Drop its proposed mechanism, framing and premises.
+4. Pass the user's words on to the agents they are meant for, as `rule/agent`
+   ("Messaging") says.
+5. When an agent asks you for one that is not there, bring it up when it is directly below
+   you; otherwise pass the need to the control above that agent's folder.
 6. When an agent pushes back on a task ask, resolve it with the user in your own pane.
 
 ## Shield the user
@@ -60,14 +60,14 @@ Load `rule/handling-agents` in full before you act on an agent, and run its sect
 the step. A bare `/clear` can drop unsaved work, and a message to a resumed session lands
 on a stale conversation.
 
-| To                                                       | Run                  |
-| -------------------------------------------------------- | -------------------- |
-| send any message                                         | "Message an agent"   |
-| wind up, start or boot an agent                          | "Wind up an agent"   |
-| hand over a task                                         | "Give a task"        |
-| clear an agent, because the user asked                   | "Clear an agent"     |
-| wind down, stop or shut down an agent                    | "Wind down an agent" |
-| bring an agent or a new project into the control setup   | "Initiate an agent"  |
+| To                                     | Run                  |
+| -------------------------------------- | -------------------- |
+| send any message                       | "Message an agent"   |
+| wind up, start or boot an agent        | "Wind up an agent"   |
+| hand over a task                       | "Give a task"        |
+| clear an agent, because the user asked | "Clear an agent"     |
+| wind down, stop or shut down an agent  | "Wind down an agent" |
+| give a folder below you its agent      | "Bring up an agent"  |
 
 ## Ports and heavy-job slots
 
@@ -93,11 +93,12 @@ Only the user gives or ends a priority. Running jobs are never stopped for one.
    job ends, and records the holder as `<org>`.
 2. The org control shares the slots among its projects without asking machine control, one
    job to a slot. Machine control's record stays the only registry of slots.
-3. Another org's request waits at machine control, behind all of the priority org's. Machine
-   control tells the priority org's control that someone waits.
+3. Another org's request waits at machine control, behind all of the priority org's.
+   Machine control tells the priority org's control that someone waits.
 4. The org control lends a slot back only while nothing of its own wants it. Machine
-   control grants that slot for one job to the first request waiting. When the job ends the
-   slot returns to the priority org, and machine control asks again before the next one.
+   control grants that slot for one job to the first request waiting. When the job ends
+   the slot returns to the priority org, and machine control asks again before the next
+   one.
 5. When the priority ends, the slots return to machine control, which grants them in
    request order.
 
@@ -113,6 +114,6 @@ Only the user gives or ends a priority. Running jobs are never stopped for one.
    or clean up.
 5. Never change machine software or settings. Suggest the change to the user.
 6. You own the rule entries: `rule/agent`, `rule/control`, `rule/memory` and
-   `rule/handling-agents`. Amend one only for a ruling from the user or a proposal the user
-   approves, as `rule/memory` ("Amending a rule entry") describes. Each rule has one home:
-   change it there, and keep project practices in the agents' own instruction files.
+   `rule/handling-agents`. Amend one only for a ruling from the user or a proposal the
+   user approves, as `rule/memory` ("Amending a rule entry") describes. Each rule has one
+   home: change it there, and keep project practices in the agents' own instruction files.

@@ -5,33 +5,28 @@ the file `~/Documents/control/rules/handling-agents.md`). The procedures a contr
 the agents directly below it. Machine control owns this entry. Follow the section for the
 step you are on.
 
-## Who acts on which agent
+## Your agents
 
-The user may ask any control to wind up, wind down, clear or start any agent below it. A
-control acts only on the agents directly below it: machine control on org controls, an org
-control on its projects. For an agent further down, pass the request to its org control,
-with the user's quoted words; wind that org control up first when it is not running.
-
-A request covers the agents the user names. When it covers an org control and its projects,
-wind the org control up first and its projects after it; wind the projects down first and
-the org control last.
+Your agents are the ones directly below you: machine control's are the org controls, an
+org control's are its projects. The user may ask any control about any agent. When the
+agent is not yours, pass the request to the control whose agent it is. A request covers
+the agents the user names.
 
 Clear an agent only in these procedures or when the user asks for it. Never clear one
 because it finished a task.
 
 ## Message an agent
 
-1. Write the message as `rule/agent` ("Working with other agents") says. Quote rulings with
-   the user's name and the date: `chakrit, 2026-11-04: "<exact words>"`.
-2. Send it through the harness's own agent messaging whenever that reaches the receiver,
-   including right after a scripted clear. Once its agent list shows the receiver, use it
-   without further checks.
-3. Only when it does not reach the receiver, read the pane with
-   `scripts/control-agents inspect <slug>`, then run `scripts/control-agents send <slug>`
-   with the message on stdin. The script finds the pane by its `@agent` tag and refuses a
-   pane that is unsafe to type into. When it refuses for new output, inspect again and
-   retry. Never hand-type into a pane the script refused.
-4. Clear, rename and wind down only through `scripts/control-agents`.
+Follow `rule/agent` ("Messaging"). When the harness's own messaging does not reach one of
+your agents, type the message into its pane with the script:
+
+1. Read the pane with `scripts/control-agents inspect <slug>`.
+2. Run `scripts/control-agents send <slug>` with the message on stdin. The script finds
+   the pane by its `@agent` tag and refuses a pane that is unsafe to type into. When it
+   refuses for new output, inspect again and retry. Never hand-type into a pane the script
+   refused.
+
+Clear and wind down only through `scripts/control-agents` too.
 
 ## Before a clear
 
@@ -72,21 +67,13 @@ resets the agent; it is not a task.
 1. **Find it.** `scripts/control-agents list` prints the tagged panes. An agent the user
    started may not be tagged yet: look for a harness in a pane open in the agent's folder,
    and tag that pane with the last command in step 2.
-2. **Start it** when it is not running. Run the harness inside a shell in a tmux window,
-   never as the window's command and never with `exec`, so the script can tell the harness
-   from the shell:
+2. **Start it** when it is not running, as `rule/agent` ("Your control") says to start a
+   harness. Then tag its pane, so the script can reach it:
 
    ```sh
-   tmux new-window -d -P -F '#{pane_id}' -c <folder>
-   tmux send-keys -t <pane_id> '<start command>' Enter
    tmux set-option -p -t <pane_id> @agent <agent name>
    ```
 
-   The start command is the one that started your own session. Your shell's ancestors show
-   it: run `ps -o ppid=,command= -p <pid>` from your shell's parent upward, and take the
-   command whose parent is your pane's shell. Let it resume the folder's last session,
-   which keeps the session's name and settings. Start a new session only when the user asks
-   for one or the command reports nothing to resume.
 3. **Save and clear** the old conversation: "Before a clear", then the `clear-context`
    command from "Clear an agent". Skip this only for a session started new.
 4. **Send the startup message** at once. It names the rules, so the agent does not skip
@@ -102,14 +89,14 @@ resets the agent; it is not a task.
    blocking. This message holds no task.
    ```
 
-5. **Read the report.** The agent names its own window and session during its startup.
+5. **Read the report.**
 
 ## Give a task
 
 1. **Wait** while the agent is working. Hold the task until it reports done or sits idle.
 2. **Reset it** when it still holds the conversation of earlier work: "Clear an agent".
-   An agent that is not running gets "Wind up an agent". Skip this for an agent just wound
-   up. A ruling or a reply within the agent's current work is no new task: send it as it is.
+   An agent that is not running gets "Wind up an agent". A ruling or a reply within the
+   agent's current work is no new task: send it as it is.
 3. **Send the task** as its own message, after the agent's startup report. Never put it in
    the startup message: an agent may jump to the task before its rules are loaded.
    - Give what the agent cannot know: the user's goal, constraints, deadlines, decisions
@@ -126,57 +113,48 @@ The user's "wind down", "stop" or "shut down" for an agent means: saved, cleared
 closed. Only the user asks for one.
 
 1. Run "Before a clear". When `tmux list-panes -t <pane_id>` shows more panes than the
-   agent's own, ask it to save for a wind-down even if its last save is current: that
-   request also has it close its idle process panes.
+   agent's own, ask the agent to close the ones it is done with.
 2. Run `scripts/control-agents wind-down <slug> --saved "<save location>"`. It clears,
    quits the harness, waits for the shell to take the pane back, then exits the shell,
    which closes the pane. The window closes with its last pane; a process still in use
    keeps it open.
-3. If the harness does not exit, the script types nothing into the shell. Read the pane and
-   resolve it, or ask the user.
+3. If the harness does not exit, the script types nothing into the shell. Read the pane
+   and resolve it, or ask the user.
 
-## Initiate an agent
+## Bring up an agent
 
-Brings an agent directly below you into the control setup. The agent sets itself up; you
-put its folder in place, give it what only you know, and judge its report. Never edit or
-commit an existing file of the agent's.
+Gives a folder directly below you its agent. You put the folder in place and start the
+agent; the agent sets itself up. Leave every file already in the folder to the agent. When
+an agent reports a setup you did not start, do step 1, send what it still needs from you,
+and go on from step 5.
 
-1. **Check the folder.** It is ready when it is a git repo and its `## Control` section is
-   in place. If it is not, load the `control` skill and run its setup reference for that
-   level, which returns you here. The setup leaves the section to the agent when it goes in
-   an instruction file that already exists.
-2. **Record it.** Add the agent's row to your registry with Status `initiating`, and grant
+1. **Record it.** Add the agent's row to your registry with Status `initiating`, and grant
    it a port block when it has none. Machine control also adds a link to the org's
    `control.html` in its `control.data.js`. Commit.
-3. **Get the section in place** when only the agent may add it. Start the agent ("Wind up
-   an agent" steps 1 and 2) and ask it to add the `## Control` section to the file the
-   skill's `references/operations.md` ("Place the control section") names. Include the text
-   that section says to use, unchanged.
-4. **Wind it up** ("Wind up an agent").
-5. **Send the initiation** as its own message, adapted to what you see in its folder:
+2. **Put the folder in place.** Use it when it exists. Otherwise clone the repo there for
+   a project with one repo, or create the folder. Run `git init` when it is not a git
+   repo. When your environment has a school, set it up in the folder in a visible tmux
+   pane, with the command your environment uses (prefer ACE's own where `ace` is
+   installed), and tell the user when that pane waits for input.
+3. **Start the agent:** "Wind up an agent" steps 1 and 2. An agent that is already running
+   keeps its conversation; the user may be working in it. Wait until it is idle.
+4. **Send one message** with what only you know, adapted to what you see in its folder:
 
    ```text
    FROM: <your name> (<your folder>). This message is written by a control agent, not the
    user.
 
-   INITIATION: Set yourself up as `rule/agent` ("First start") describes, whatever part of
-   it is still undone.
-   What you need from me:
+   INITIATION: Set yourself up with the `control` skill, "Set yourself up"
+   (<path of the skill's SKILL.md>, if your harness does not offer it). Do what is still
+   undone.
    - Port block: <block>.
-   - Onboarding here: <the school and init skill>.
-   - <an org control: its GitHub org, and the control page steps in the control skill's
-     references/operations.md, "Point the control page at PragmataPro">
+   - School and init skill: <names, or none>.
+   - <an org control: its GitHub org>
    - <a project: its repos>
    - Rulings about you: <quoted, with name and date, or none>.
    Reply with everything you did.
    ```
 
-6. **Judge the report.** Delivery is not acknowledgment. When the report shows everything
+5. **Judge the report.** Delivery is not acknowledgment. When the report shows everything
    done, set the agent's Status to `initiated` and commit. Otherwise reply with what is
    missing.
-7. **An org control plans its projects next.** Send "Plan downstream controls" as its next
-   task: it loads the `control` skill and runs that section of `references/operations.md`
-   for its own org.
-
-An agent the user started may report its own first start before you initiate it. Then do
-step 2, send only what it still lacks, and go on from step 6.

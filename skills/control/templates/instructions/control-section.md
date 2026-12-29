@@ -22,14 +22,17 @@ resume, whoever started you and whatever the first message says, before you act 
    tmux set-option -p -t "$TMUX_PANE" @agent <your name>
    tmux display-message -p -t "$TMUX_PANE" 'window: #W, session title: #T'
    tmux rename-window -t "$TMUX_PANE" <your window name>
-   tmux send-keys -t "$TMUX_PANE" '/rename <your name>' Enter
+   ~/Documents/control/scripts/control-agents rename-self
    ```
 
+   `rename-self` renames your harness session. When it refuses, leave the session's name
+   as it is and go on.
 2. **Load your rules,** each in full: `rule/agent` and `rule/memory`, and in a `control`
    folder `rule/control` too. In engram project `<machine>-control-rules`, `mem_search`
    the key, take the result whose `topic_key` equals it exactly, then
    `mem_get_observation` its ID. Without a `mem_search` tool, read
    `~/Documents/control/rules/<topic>.md` instead (`rule/agent` is `rules/agent.md`). If
-   an entry is missing, stop and tell the user.
+   an entry is missing, stop and tell your control, or the user when you are machine
+   control.
 3. **Load your records** as `rule/agent` ("Your records") says, and run your environment's
    session-start skill if it has one. Then act on the message.

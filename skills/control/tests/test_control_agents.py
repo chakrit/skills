@@ -131,8 +131,42 @@ class PaneTest(unittest.TestCase):
 
     def test_pane_someone_is_viewing_is_refused(self) -> None:
         with self.assertRaises(ValueError):
-            agents.check_unwatched(WEB, "%2\n%7\n")
-        agents.check_unwatched(WEB, "%2\n%17\n")
+            agents.check_unwatched(WEB, agents.parse_clients("%2\t100\n%7\t100\n"))
+        agents.check_unwatched(WEB, agents.parse_clients("%2\t100\n%17\t100\n"))
+
+
+class OwnAgentTest(unittest.TestCase):
+    """An agent at any level renames its own session; see docs/spec/control.md "Script"."""
+
+    def test_each_level_gets_its_name_from_its_folder(self) -> None:
+        for folder, name in (("control", "lz49:control"),
+                             ("AppBaoBao/control", "lz49:appbaobao:control"),
+                             ("acme/API_v2", "lz49:acme:api_v2")):
+            with self.subTest(folder=folder):
+                entry = agents.own_agent(DOCUMENTS, "lz49", DOCUMENTS / folder, "%7")
+                self.assertEqual(entry.name, name)
+                self.assertEqual(entry.pane, "%7")
+
+    def test_own_pane_passes_the_folder_check(self) -> None:
+        entry = agents.own_agent(DOCUMENTS, "lz49", DOCUMENTS / "control", "%6")
+        self.assertEqual(agents.check_pane(entry, f"{DOCUMENTS}/control\t0\t4100\n"), 4100)
+
+    def test_folders_of_no_agent_are_refused(self) -> None:
+        for folder in (HOME, DOCUMENTS, DOCUMENTS / "acme", DOCUMENTS / "acme/web/sub",
+                       DOCUMENTS / "control/sub"):
+            with self.subTest(folder=folder):
+                with self.assertRaisesRegex(ValueError, "no agent"):
+                    agents.own_agent(DOCUMENTS, "lz49", folder, "%7")
+
+    def test_viewing_the_own_pane_without_typing_passes(self) -> None:
+        agents.check_not_typing(WEB, agents.parse_clients("%7\t99\n%2\t100\n"), 100)
+
+    def test_typing_in_the_own_pane_is_refused(self) -> None:
+        for activity in (100, 101):
+            with self.subTest(activity=activity):
+                with self.assertRaisesRegex(ValueError, "typing"):
+                    agents.check_not_typing(
+                        WEB, agents.parse_clients(f"%7\t{activity}\n"), 100)
 
 
 class ForegroundTest(unittest.TestCase):
@@ -159,17 +193,6 @@ class DraftTest(unittest.TestCase):
             with self.subTest(line=line):
                 with self.assertRaisesRegex(ValueError, "typed input"):
                     agents.check_no_draft(WEB, cursor_x, line)
-
-
-class SessionNameTest(unittest.TestCase):
-    def test_only_agent_names_pass(self) -> None:
-        for name in ("lz49:control", "lz49:acme:control", "lz49:acme:web-v2",
-                     "lz49:appbaobao:appbaobao.com", "lz49:acme:my_site"):
-            agents.check_session_name(name)
-        for name in ("web", "lz49:acme:web:extra", "Lz49:control", "lz49:control\n/quit"):
-            with self.subTest(name=name):
-                with self.assertRaises(ValueError):
-                    agents.check_session_name(name)
 
 
 class ClearRecordTest(unittest.TestCase):

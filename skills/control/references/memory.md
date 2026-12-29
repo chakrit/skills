@@ -4,31 +4,31 @@ Engram (Gentleman-Programming/engram) is the shared memory for all three levels.
 level has its own engram project; all of them live in one SQLite store per machine,
 `~/.engram/engram.db`.
 
-Engram comes first. Every rule set agents follow is an engram entry in the machine's
-rules project, `<machine>-control-rules`, seeded from `templates/rules/<topic>.md` under
-topic key `rule/<topic>`; each agent's `## Control` section names the ones it loads. The
-memory rules themselves are the entry `rule/memory` (`templates/rules/memory.md`); its
-first section decides what goes in engram and what stays in files. With engram, engram is the only copy of the rules. Without engram,
-setup copies the seeds to `~/Documents/control/rules/` as the live rules, and
-`memory/` folders hold what engram would.
+Engram comes first. Every rule set agents follow is an engram entry in the machine's rules
+project, `<machine>-control-rules`, seeded from `templates/rules/<topic>.md` under topic
+key `rule/<topic>`; each agent's `## Control` section names the ones it loads. The memory
+rules themselves are the entry `rule/memory` (`templates/rules/memory.md`); its first
+section decides what goes in engram and what stays in files. With engram, engram is the
+only copy of the rules. Without engram, machine control copies the seeds to
+`~/Documents/control/rules/` as the live rules, and `memory/` folders hold what engram
+would.
 
 Every engram project name starts with the machine, like agent names, so stores from
 two machines never share a project name.
 
-| Engram project              | Holds                                   | Created by                                        |
-| --------------------------- | --------------------------------------- | ------------------------------------------------- |
-| `<machine>-control-rules`   | the rule entries and a rules index      | "Seed the rule entries"                           |
-| `<machine>-control`         | machine control's memory                | `engram init` in `~/Documents/control`            |
-| `<machine>-<org>`           | one org control's memory                | `engram init` in the org control                  |
-| `<machine>-<org>-<project>` | one project agent's memory              | `engram init` in the project folder               |
+| Engram project              | Holds                              | Created by                             |
+| --------------------------- | ---------------------------------- | -------------------------------------- |
+| `<machine>-control-rules`   | the rule entries and a rules index | "Seed the rule entries"                |
+| `<machine>-control`         | machine control's memory           | `engram init` in `~/Documents/control` |
+| `<machine>-<org>`           | one org control's memory           | `engram init` in the org control       |
+| `<machine>-<org>-<project>` | one project agent's memory         | `engram init` in the project folder    |
 
 Only the rules project needs seeding. The other projects exist once their folder is
 pinned and the first save lands; their topic keys are conventions in `rule/memory`.
 
 ## Seed the rule entries
 
-Machine setup runs this once, after "Set up a level's engram project" for machine
-control.
+Machine control runs this once, after "Set up your engram project".
 
 1. If engram's MCP tools are not available (no `mem_save` tool), copy this skill's
    `templates/rules/*.md` to `~/Documents/control/rules/` and stop; those files are the
@@ -50,22 +50,20 @@ control.
 5. Saves in one project raise "conflict review pending" against similar entries. Leave
    these reviews; unjudged reviews are harmless.
 
-## Set up a level's engram project
+## Set up your engram project
 
-Machine setup runs this for machine control. Every other agent pins its own folder at its
-first start (`rule/agent`, "First start").
+Every agent pins its own folder when it sets itself up.
 
 1. Check whether engram is installed: `command -v engram`.
-2. If it prints nothing, do not install it. Report this line in the setup's completion
-   report to the user: `engram pin pending: run engram init <name> in <folder>`. Then
-   continue the setup.
-3. If engram is on PATH, run at the folder root:
+2. If it prints nothing, do not install it. Add this line to your report:
+   `engram pin pending: run engram init <name> in <folder>`. Then go on.
+3. If engram is on PATH, run at the folder root, with your engram project as the name:
 
    ```sh
    engram init <name>
    ```
 
-   This writes `.engram/config.json`. Commit it with the rest of the setup.
+   This writes `.engram/config.json`. Commit it with your other files.
 4. Always pin. An unpinned folder takes its name from its `origin` remote or, without
    one, from its directory, and collides with same-named folders elsewhere.
 5. In a clone of a repo with a remote (a single-repo project's folder, or a clone in a

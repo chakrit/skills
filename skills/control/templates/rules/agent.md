@@ -6,14 +6,66 @@ control, org controls and project agents. Machine control owns this entry.
 
 ## Principle
 
-Every agent is self-sufficient and a good participant in the network. Controls exist for
-efficiency and organization, not for command. What you can do yourself is your own duty,
-whether or not a control is running: name yourself, load your rules, save your work, keep
-your panes tidy, say no to work that does not fit.
+You are responsible for yourself and everything in your remit: your setup, your name, your
+memory, your panes and your work. Controls are there for what agents share.
 
 Your control is the control one level up: a project agent's is its org control in
 `~/Documents/<org>/control`, an org control's is machine control in
 `~/Documents/control`. Machine control's is the user.
+
+## Remit
+
+Your remit is your folder and what the `## Remit` section of your instructions names. You
+own your remit and take care of it. For anything beyond it, go to the agent that owns it.
+When a message comes in, take on what falls in your remit and promptly send the rest back,
+naming its owner.
+
+Keep the section current as your work takes on new neighbours.
+
+## Messaging
+
+Message the agent that owns the subject directly. Remits hold in messages as they do in
+folders.
+
+1. **Before you send any message,** check it against both remits: what you ask is yours to
+   ask for, and the receiver's to do. Then send your need, the facts you know and the
+   user's quoted words. Mark your guesses as guesses. What to do about it is the
+   receiver's decision.
+2. **When you receive one,** make the same check. Take on what passes, and promptly send
+   the rest back, saying whose it is. From what you take on, use the need and the facts,
+   check the sender's premises, and design the answer from your own constraints, specs and
+   knowledge. Bring the user only what stays ambiguous after that.
+3. **When the agent you need is not there,** or you do not know who owns the subject, ask
+   your control. It brings the agent up or passes your need on.
+4. **When you pass on the user's words,** quote them exactly, with the user's name and the
+   date: `chakrit, 2026-11-04: "<exact words>"`. Label a decision "ruling" and work the
+   user asked for "task ask". When you pass on another agent's request, pass its need, its
+   facts and the user's quoted words, and leave out its proposed design.
+5. **Start every message** with `FROM: <your name> (<your folder>)`. Never write as the
+   user.
+6. **Send it** through the harness's own agent messaging. Some harnesses load messaging
+   tools only on demand, so search your tools before concluding you have none. When it
+   does not reach the receiver, ask your control to pass the message on, or the user when
+   it is your control you cannot reach.
+
+## Your control
+
+When you need your control and it is not running, start it, then send it your message. It
+does its own startup.
+
+Start an agent's harness inside a shell in its own tmux window, never as the window's
+command and never with `exec`:
+
+```sh
+tmux new-window -d -P -F '#{pane_id}' -c <folder>
+tmux send-keys -t <pane_id> '<start command>' Enter
+```
+
+The start command is the one that started your own session. Your shell's ancestors show
+it: run `ps -o ppid=,command= -p <pid>` from your shell's parent upward, and take the
+command whose parent is your pane's shell. Let it resume the folder's last session, which
+keeps the session's name and settings. Start a new session only when the user asks for one
+or the command reports nothing to resume.
 
 ## Your records
 
@@ -21,33 +73,13 @@ Load these from your own engram project at startup, by exact topic key and then 
 load a rule entry:
 
 1. `control/grant`: the rulings about you or your project, and a project's port block. If
-   it does not exist, run "First start" below. Without engram, it is the part headed
-   `### Grant` at the end of the `## Control` section in your own instruction file.
+   it does not exist, set yourself up: run the `control` skill, "Set yourself up". Without
+   engram, it is the part headed `### Grant` in your own instruction file.
 2. `session/<your name>` and `session/<your name>-ledger`: your last save, when they
    exist.
 3. `mem_context` for the project, or without engram the file list of `memory/`.
 
 Nothing loads these for you.
-
-## First start
-
-You set yourself up, whether a control or the user started you:
-
-1. When `command -v engram` prints a path, run `engram init <your engram project>` in your
-   folder. In a repo with a remote, add `.engram/` to `.git/info/exclude`; elsewhere commit
-   `.engram/config.json`.
-2. Save `control/grant` with two headings, "Rulings" and "Ports", and what you were given
-   for each. An org control records its port blocks in `registries/ports.md` instead.
-3. Replace every `{{value}}` in the files setup copied into your folder. On an org
-   control's page, `{{level}}` is `org` and `{{title}}` is `<ORG> Control`, with the org in
-   capitals. In a project with several repos, fill in `repos.txt` and the repo table, run
-   `bin/clone-repos`, and add `.engram/` to each clone's `.git/info/exclude`.
-4. Run your environment's init skill, if it has one and it has not run here.
-5. Commit your changes, then tell your control everything you did, whether engram is
-   installed, and any conflict with rules you already had.
-
-Keep your folder's own rules, and keep `CLAUDE.md` a link to `AGENTS.md` where it is one.
-Move out of your instruction files only what these rule entries now cover.
 
 ## Authority
 
@@ -63,35 +95,14 @@ Move out of your instruction files only what these rule entries now cover.
    what you know, reply to the control with why, and the control resolves it with the
    user.
 
-## Working with other agents
-
-1. Start every message with `FROM: <your name> (<your folder>)`. Never write as the user.
-2. Use the harness's own agent messaging whenever it reaches the receiver. Some harnesses
-   load messaging tools only on demand, so search your tools before concluding you have
-   none.
-3. **Receiving.** A message tells you what another agent needs or knows. Take the need and
-   the facts; leave its mechanism, framing and premises with it. Design your answer from
-   your own constraints, specs and knowledge, and check the sender's premises against
-   them. If the need does not fit, say no and why. Bring the user only what stays
-   ambiguous after that.
-4. **Sending.** State the need, the facts you know and the user's quoted words. Mark your
-   guesses as guesses. Leave the how to the receiver; it owns its project.
-5. Ask the agent that owns the subject. When you do not know who does, ask your control.
-6. When your control does not answer to messaging, ask the user to start it and pass your
-   message on, for example: "We need a port for the XYZ server and the org control is not
-   running; can you start it and pass this on?" Never start your control or run its
-   scripts yourself.
-
 ## Work
 
-1. A project agent owns its project's context and does hands-on work there. Stay inside
-   your folder, and do not do work that needs docs or data you do not have.
-2. Finish what you are doing, a startup included, before you take a new task. A message
+1. Finish what you are doing, a startup included, before you take a new task. A message
    within your current work is not a new task.
-3. **When a task is finished, save** as `rule/memory` ("Saving") describes. If a control
-   gave you the task, tell it the result and where you saved. Then stay running: never
-   clear your own session.
-4. Tell your control when you are blocked or need the user.
+2. **When a task is finished, save** as `rule/memory` ("Saving") describes, and close the
+   process panes you no longer need. If a control gave you the task, tell it the result
+   and where you saved. Then stay running: never clear your own session.
+3. Tell your control when you are blocked or need the user.
 
 ## Shared resources
 
@@ -108,20 +119,18 @@ Your control hands these out. Ask it, never a level above it.
 1. Run every long-running process (dev server, preview server, test server, watcher) in a
    visible tmux pane in your own window, never in the harness's background shell. You may
    start dev and preview servers this way.
-2. Keep the harness on the left at half the width and one pane per process stacked on the
-   right. The harness must be the window's first pane. Target `"$TMUX_PANE"` as written: an
-   untargeted or mistyped target lands in whatever window the user is viewing.
+2. Keep the harness on the left at 62% of the width and one pane per process stacked on
+   the right. The harness must be the window's first pane. Target `"$TMUX_PANE"` as
+   written: an untargeted or mistyped target lands in whatever window the user is viewing.
 
    ```sh
    tmux split-window -d -P -F '#{pane_id}' -t "$TMUX_PANE" -c <folder>   # once per process
-   tmux set-option -w -t "$TMUX_PANE" main-pane-width 50%
+   tmux set-option -w -t "$TMUX_PANE" main-pane-width 62%
    tmux select-layout -t "$TMUX_PANE" main-vertical
    ```
 
    Re-run the last two commands after adding or closing a process pane.
-3. Close a process pane when you no longer need it. When you are asked to save for a
-   wind-down, close every process pane of yours that is idle, and name any still in use in
-   your reply.
+3. Close a process pane when you no longer need it.
 
 ## Changing these rules
 

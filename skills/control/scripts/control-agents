@@ -2,7 +2,8 @@
 # /// script
 # requires-python = ">=3.10"
 # ///
-"""Read and type into the panes of the agents this control manages.
+"""Read and type into the panes of the agents this control manages, and rename the
+session of the agent that calls it.
 
 Reference script for the control skill. Run it from the control repo's scripts/,
 inside the tmux server that holds the agents. Each agent's pane carries the tmux pane
@@ -15,11 +16,16 @@ checks before each keystroke that the pane sits in a folder whose name gives tha
 It never sets the tag, and never creates, renames, resizes or moves windows or panes.
 Only wind-down ends one: it exits the harness and then the pane's shell, which closes
 the pane.
+
+rename-self is for every agent, whatever its level: it types only into the pane it is
+called from, and takes the name from that pane's folder.
 """
 
 import argparse
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -29,8 +35,6 @@ import time
 SLUG = re.compile(r"[a-z0-9._-]+")
 NOT_SLUG_CHARACTERS = re.compile(r"[^a-z0-9._-]")
 PANE = re.compile(r"%[0-9]+")
-# Agent names: machine:control, machine:org:control, machine:org:project.
-SESSION_NAME = re.compile(r"[a-z0-9._-]+(:[a-z0-9._-]+){1,2}")
 # The harness drops part of a paste when Enter follows at once.
 PASTE_SETTLE_SECONDS = 1
 # `/quit` exits Claude Code, Codex, opencode and pi; pi has no `/exit`.
@@ -54,6 +58,20 @@ CLEAR_DETAIL_HINTS = {
 # printed since, so the control never answers a screen it has not read.
 INSPECTIONS = "inspected.tsv"
 OUTPUT_TIME = re.compile(r"[0-9]+")
+
+
+@dataclass(frozen=True)
+class Machine:
+    """The machine itself, whose one agent is the machine control."""
+    machine: str
+    documents: Path
+
+    def name(self, slug: str) -> str:
+        return f"{self.machine}:{slug}"
+
+    def slug_at(self, folder: Path) -> str | None:
+        """The machine control's slug when `folder` is its folder, else None."""
+        return "control" if folder == self.documents / "control" else None
 
 
 @dataclass(frozen=True)
@@ -101,10 +119,14 @@ Scope = MachineControl | OrgControl
 
 @dataclass(frozen=True)
 class Agent:
-    """A managed agent: the control managing it, its slug and its pane."""
-    scope: Scope
+    """An agent: the scope it sits in, its slug there and its pane."""
+    scope: Machine | Scope
     slug: str
     pane: str
+
+    @property
+    def name(self) -> str:
+        return self.scope.name(self.slug)
 
 
 @dataclass(frozen=True)
@@ -159,6 +181,21 @@ def find_agent(scope: Scope, slug: str, tagged: list[Tagged]) -> Agent:
     return Agent(scope, slug, panes[0])
 
 
+def own_agent(documents: Path, machine: str, folder: Path, pane: str) -> Agent:
+    """The agent whose folder is `folder`, at any level, in `pane`."""
+    scopes: list[Machine | Scope] = [Machine(machine, documents),
+                                     MachineControl(machine, documents)]
+    if folder.parent.parent == documents and folder.parent.name != "control":
+        scopes.append(OrgControl(machine, folder.parent))
+
+    for scope in scopes:
+        slug = scope.slug_at(folder)
+        if slug is not None:
+            return Agent(scope, slug, pane)
+
+    raise ValueError(f"{folder} is the folder of no agent")
+
+
 def listing(scope: Scope, tagged: list[Tagged]) -> str:
     slugs = ((scope.slug_in(entry.name), entry) for entry in tagged)
     managed = ((slug, entry) for slug, entry in slugs
@@ -184,9 +221,28 @@ def shell_holds_foreground(pane_pid: int, ps_output: str) -> bool:
     return int(ps_output.strip()) == pane_pid
 
 
-def check_unwatched(entry: Agent, clients: str) -> None:
-    if entry.pane in clients.split():
+@dataclass(frozen=True)
+class Client:
+    """An attached tmux client: the pane it shows and when a key last reached it."""
+    pane: str
+    activity: int
+
+
+def parse_clients(text: str) -> list[Client]:
+    fields = (line.split("\t") for line in text.splitlines())
+    return [Client(pane, int(activity)) for pane, activity in fields]
+
+
+def check_unwatched(entry: Agent, clients: list[Client]) -> None:
+    if any(client.pane == entry.pane for client in clients):
         raise ValueError(f"{entry.slug}: someone is viewing {entry.pane}; not typing")
+
+
+def check_not_typing(entry: Agent, clients: list[Client], since: int) -> None:
+    """Refuse when a key reached the pane at or after `since`, in epoch seconds. tmux
+    counts keys a client sends, never pasted buffers."""
+    if any(client.pane == entry.pane and client.activity >= since for client in clients):
+        raise ValueError(f"{entry.slug}: someone is typing in {entry.pane}; not typing")
 
 
 def check_no_draft(entry: Agent, cursor_x: int, line: str) -> None:
@@ -197,11 +253,6 @@ def check_no_draft(entry: Agent, cursor_x: int, line: str) -> None:
     if any(character.isalnum() for character in line[:cursor_x]):
         raise ValueError(f"{entry.slug}: the prompt in pane {entry.pane} holds typed "
                          "input; not typing")
-
-
-def check_session_name(name: str) -> None:
-    if not SESSION_NAME.fullmatch(name):
-        raise ValueError(f"{name!r} is not an agent name like lz49:acme:web")
 
 
 def clear_record(now: datetime, entry: Agent, kind: str, detail: str) -> str:
@@ -311,16 +362,38 @@ def cursor_line(entry: Agent) -> tuple[int, str]:
     return int(cursor_x), line.rstrip("\n")
 
 
+def attached_clients() -> list[Client]:
+    return parse_clients(tmux("list-clients", "-F", "#{pane_id}\t#{client_activity}"))
+
+
 def type_line(entry: Agent, text: str) -> None:
+    """Type into another agent's pane, which nobody may be viewing."""
+    paste_and_submit(entry, text, lambda: check_unwatched(entry, attached_clients()))
+
+
+def rename_own_session(entry: Agent) -> None:
+    """Type into the caller's own pane, which the user may be viewing but not using."""
+    since = int(time.time())
+    paste_and_submit(entry, f"/rename {entry.name}",
+                     lambda: check_not_typing(entry, attached_clients(), since))
+
+
+def paste_and_submit(entry: Agent, text: str, check_free: Callable[[], None]) -> None:
     buffer = f"control-{entry.slug}"
     check_harness(entry)
-    check_unwatched(entry, tmux("list-clients", "-F", "#{pane_id}"))
+    check_free()
     check_no_draft(entry, *cursor_line(entry))
 
     tmux("load-buffer", "-b", buffer, "-", stdin=text)
     tmux("paste-buffer", "-p", "-d", "-b", buffer, "-t", entry.pane)
     time.sleep(PASTE_SETTLE_SECONDS)
-    check_harness(entry)
+
+    try:
+        check_harness(entry)
+        check_free()
+    except ValueError as error:
+        raise ValueError(f"{error}; the text was pasted but not submitted, and is still "
+                         "in the pane") from error
     tmux("send-keys", "-t", entry.pane, "Enter")
 
 
@@ -334,7 +407,7 @@ def wind_down(entry: Agent, record: str, repository: Path) -> None:
     type_line(entry, HARNESS_EXIT_COMMAND)
 
     wait_for_prompt(entry)
-    check_unwatched(entry, tmux("list-clients", "-F", "#{pane_id}"))
+    check_unwatched(entry, attached_clients())
     tmux("send-keys", "-t", entry.pane, "exit", "Enter")
 
 
@@ -409,15 +482,21 @@ def main(arguments: list[str]) -> int:
     force.add_argument("--ruling", default="", metavar="TEXT",
                        help="the user's quoted words ordering or approving the clear; "
                             "logged to " + CLEAR_LOG)
-    rename = actions.add_parser("rename-session", help="type /rename NAME")
-    rename.add_argument("slug")
-    rename.add_argument("name")
+    actions.add_parser(
+        "rename-self", help="type /rename with the calling agent's own name into its pane",
+        epilog="Run it from the agent's own pane. Refuses while the prompt holds typed "
+               "input or someone is typing.")
     options = commands.parse_args(arguments)
 
     repository = Path(__file__).resolve().parent.parent
     try:
-        scope = control_scope(repository, Path.home().resolve(),
-                              command("hostname", "-s").strip().lower())
+        home = Path.home().resolve()
+        machine = command("hostname", "-s").strip().lower()
+        if options.command == "rename-self":
+            rename_own_session(calling_agent(home / "Documents", machine))
+            return 0
+
+        scope = control_scope(repository, home, machine)
         tagged = parse_tagged(tmux("list-panes", "-a", "-F",
                                    "#{pane_id}\t#{pane_current_path}\t#{@agent}"))
         output = run(options, scope, tagged, repository)
@@ -430,6 +509,16 @@ def main(arguments: list[str]) -> int:
 
     print(output, end="")
     return 0
+
+
+def calling_agent(documents: Path, machine: str) -> Agent:
+    pane = os.environ.get("TMUX_PANE", "")
+    if not PANE.fullmatch(pane):
+        raise ValueError("rename-self runs inside the agent's own tmux pane; TMUX_PANE "
+                         "names none")
+
+    folder = tmux("display-message", "-p", "-t", pane, "#{pane_current_path}")
+    return own_agent(documents, machine, Path(folder.rstrip("\n")), pane)
 
 
 def run(options: argparse.Namespace, scope: Scope, tagged: list[Tagged],
@@ -447,11 +536,8 @@ def run(options: argparse.Namespace, scope: Scope, tagged: list[Tagged],
         clear(entry, clear_record(now, entry, "saved", options.saved), repository)
     elif options.command == "wind-down":
         wind_down(entry, clear_record(now, entry, "wind-down", options.saved), repository)
-    elif options.command == "force-clear":
-        clear(entry, clear_record(now, entry, "forced", options.ruling), repository)
     else:
-        check_session_name(options.name)
-        type_line(entry, f"/rename {options.name}")
+        clear(entry, clear_record(now, entry, "forced", options.ruling), repository)
 
     return ""
 

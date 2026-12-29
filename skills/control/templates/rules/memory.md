@@ -37,12 +37,12 @@ for the whole session.
 All projects share one store per machine. Every name starts with the machine, like
 agent names, so two machines' stores never share a project name.
 
-| Project                     | Holds                                   | Writers                                  |
-| --------------------------- | --------------------------------------- | ---------------------------------------- |
-| `<machine>-control-rules`   | the rule entries and a rules index      | machine control                          |
-| `<machine>-control`         | machine control's memory                | machine control                          |
-| `<machine>-<org>`           | one org control's memory                | that org control                         |
-| `<machine>-<org>-<project>` | one project agent's memory              | that project agent                       |
+| Project                     | Holds                              | Writers            |
+| --------------------------- | ---------------------------------- | ------------------ |
+| `<machine>-control-rules`   | the rule entries and a rules index | machine control    |
+| `<machine>-control`         | machine control's memory           | machine control    |
+| `<machine>-<org>`           | one org control's memory           | that org control   |
+| `<machine>-<org>-<project>` | one project agent's memory         | that project agent |
 
 The project says where an entry lives; the topic key names it inside the project. Save
 at the narrowest level the knowledge applies to. To read another level's knowledge,
