@@ -8,10 +8,12 @@ never read this file; every rule they follow lives in the skill's own `SKILL.md`
 
 ## What it is
 
-One skill, invoked in different folders, that sets up the user's agent coordination on a
-single machine: three fixed levels of control agents in tmux, rules and memory in one
-engram store, and registries. It replaces copying control repos between orgs and
-machines.
+One skill that sets up the user's network of coding agents on a single machine: three
+fixed levels of agents in tmux, rules and memory in one engram store, and registries.
+
+Every agent is self-sufficient and a good participant in the network. The control
+structure exists for efficiency and organization, not for perfect control. The test for
+any duty: when the agent could do it itself, it is the agent's.
 
 The skill is self-contained for any user. Its wording addresses "the user"; "chakrit"
 appears only as an example name, and no rule rests on what chakrit wants.
@@ -19,8 +21,9 @@ appears only as an example name, and no rule rests on what chakrit wants.
 ## Structure
 
 - Three fixed levels, never a fourth: machine control (`~/Documents/control`), org
-  control (`~/Documents/<org>/control`), project control
+  control (`~/Documents/<org>/control`), project agent
   (`~/Documents/<org>/<project>`).
+- Agents outside the three levels, such as one in a dotfiles repo, get no rule.
 - Agent names: `<machine>:control`, `<machine>:<org>:control`,
   `<machine>:<org>:<project>`. `<org>` is the user's short name (`datawow`).
 - In agent names, `@agent` tags and engram project names, `<org>` and `<project>` are
@@ -28,73 +31,85 @@ appears only as an example name, and no rule rests on what chakrit wants.
   `-`. Folders keep any name the filesystem allows; no folder is refused or renamed. Two
   folders can give one slug; that collision is accepted, since unusual names are rare,
   and the script refuses the shared tag.
-- Higher levels hold less context. Machine control keeps work across orgs and work
-  that belongs to no org, and sends one org's tasks to that org control. Org controls
-  track tasks and alignment, not project details. Project controls own project context
-  and may do hands-on work.
-- Every control (machine, org and project) is a local git repo. It needs no remote; it
-  tracks the control's own edits. Setup runs `git init` in a control folder that is not
-  one.
+- Higher levels hold less context. Machine control keeps work across orgs and work that
+  belongs to no org, and sends one org's tasks to that org control. Org controls track
+  tasks, not project details. Project agents own project context and do hands-on work.
+- Every agent's folder is a git repo. It needs no remote; it tracks the agent's own edits.
+  Setup runs `git init` in a folder that is not one.
 - Single machine. No sync content anywhere.
-- A single-repo project's control runs in that repo's own folder. A project with
+- A single-repo project's agent runs in that repo's own folder. A project with
   several repos gets a local wrapper repo that keeps `repos.txt` and `bin/clone-repos`;
   its clones are plain and gitignored. No submodules.
 
 ## Instructions and rules
 
-- After setup no agent needs the skill for daily work. Each agent's instruction file
-  carries the standing grant and pointers to the rule entries it loads.
-- Every instruction file states the session-start step itself (load the rule entries,
-  then `mem_context`) instead of pointing to it: a pointer chain to the step was
-  skipped after restarts. Team repos are the exception.
-- A team repo is a single-repo project's folder cloned from a remote. With engram,
-  its instruction file keeps only a marker `## Control` section, and the full section
-  lives in the agent's engram project under topic key `control/grant`; the agent writes
-  it at initiation and amends it with `mem_update`. The marker applies only inside a
-  control setup (the folder is `~/Documents/<org>/<project>` and the org control's
-  folder exists), so teammates' agents ignore it, and it repeats the setup's own terms
-  (standing grant, session start, after a clear or compaction) so an agent finds it.
-  Without engram the full section stays in the file.
-- Rules are five engram entries in a dedicated project, `<machine>-control-rules`:
-  `rule/policy-machine`, `rule/policy-org`, `rule/policy-project` (governance only),
-  `rule/memory` and `rule/handling-agents`. The dedicated project exists because a
-  save under an existing topic key replaces that entry.
-- An entry loads by searching its key, taking the exact `topic_key` match, then
+- After setup no agent needs the skill for daily work.
+- **Control section.** One text, `templates/instructions/control-section.md`, the same for
+  every agent at every level. It holds no values: the agent works out its name, window and
+  engram project from its folder and the hostname, so it works before anyone has briefed
+  the agent. It applies only inside a control setup.
+- The section states the startup steps itself instead of pointing to them: a pointer
+  chain to the step was skipped after restarts.
+- **Where it goes.** The control setup and engram are machine-local, so the section goes in
+  a file that stays on the machine: `AGENTS.md` in a repo with no remote, the harness's
+  local instruction file (`CLAUDE.local.md` for Claude Code) in a repo with one. Every repo
+  with a remote counts as shared.
+- **Exceptions:** Codex and pi have no local file that adds to `AGENTS.md`
+  (`AGENTS.override.md` replaces it), so there the committed file gets a small pointer,
+  `templates/instructions/control-pointer.md`, to a copy of the section that machine control
+  keeps at `~/Documents/control/control-section.md`. It works without engram, and on a
+  machine without that file it does nothing.
+- **Open:** without engram, on a harness with no local file, the grant sits in the
+  committed file under the pointer. Where it should live instead waits on the user.
+- **Grant.** `control/grant` in the agent's own engram project holds what is about that
+  agent alone: rulings and, for a project, its port block; an org control's blocks are in
+  its `registries/ports.md`. The agent writes it. Without engram it is a
+  `### Grant` part of the section.
+- Rules are four engram entries in a dedicated project, `<machine>-control-rules`, and
+  each rule has one home:
+
+  | Entry                  | Holds                                                             | Loaded by                    |
+  | ---------------------- | ----------------------------------------------------------------- | ---------------------------- |
+  | `rule/agent`           | what every agent does, at every level                             | every agent, at startup      |
+  | `rule/memory`          | where things are saved and under which keys                       | every agent, at startup      |
+  | `rule/control`         | what a control adds: tasks, page, ports, slots, machine-only part | controls, at startup         |
+  | `rule/handling-agents` | the procedures a control runs on the agents directly below it     | controls, before they use it |
+
+- The dedicated project exists because a save under an existing topic key replaces that
+  entry. An entry loads by searching its key, taking the exact `topic_key` match, then
   `mem_get_observation` by ID, since search returns only previews.
-- Seeds live in `templates/rules/`. Machine control owns the entries and amends them
-  with `mem_update` by ID, appending the quoted ruling. The user syncs amendments back
-  to the seeds and handles backups.
-- With engram, engram is the only copy of the rules; setup writes no rule files.
-  Without engram, setup copies the seeds to `~/Documents/control/rules/`.
-- Engram project names start with the machine (`<machine>-control`,
-  `<machine>-<org>`, `<machine>-<org>-<project>`, `<machine>-control-rules`), so a
-  later cross-machine sync would not merge two machines' projects. Topic keys are
-  unprefixed.
-- `rule/handling-agents` holds the procedures controls run on agents (start, message,
-  before a clear, clear, wind down, wake, give a task, initiate). Initiation lives
-  there so a control can run it without the skill; it loads the skill only when the
-  agent's folder needs setup first.
-- Policies name these procedures instead of restating them.
-- A control never edits or commits another agent's files. Org and project setup only
-  puts the folder in place: use it, clone the repo (single-repo project) or `git
-  init`, run the school setup, and copy the level's templates as they are, the
-  instruction template only when the folder has no instruction file. Then the parent
-  initiates the agent, which takes its files over: fills the template values or adds
-  the `## Control` block to its own file, records its port block, pins engram, clones
-  its repos, runs its init skill. There is one initiation message; the control adapts
-  it to what it sees in the folder and gives the agent the parent's own context
-  (names, port block, how folders are onboarded, rulings, repos). Machine setup, which
-  has no parent to initiate it, fills its own templates.
-- The agent reports everything it did; the parent judges the report and only then
-  sets the agent's registry Status from `initiating` to `initiated`. The downstream
-  scan reads that Status, never the folder's files.
+- Seeds live in `templates/rules/`. Machine control owns the entries and amends them with
+  `mem_update` by ID, appending the quoted ruling. The user syncs amendments back to the
+  seeds and handles backups.
+- With engram, engram is the only copy of the rules; setup writes no rule files. Without
+  engram, setup copies the seeds to `~/Documents/control/rules/`.
+- Engram project names start with the machine, so a later cross-machine sync would not
+  merge two machines' projects. Topic keys are unprefixed.
+- With engram, session saves, ledgers and state notes go to engram too, even when a save
+  skill names a file.
+
+## Setup
+
+- A control never edits or commits another agent's existing files. Org and project setup
+  puts the folder in place: use it, clone the repo or `git init`, run the school setup,
+  and copy the level's templates as they are, each only when its destination is missing.
+- The agent sets itself up at its first start, whoever started it: pins engram, writes
+  its grant, fills the copied files, clones its repos, runs its init skill, commits, reports.
+  Its first start is recognized by the missing `control/grant`.
+- Initiation is the parent's part: registry row, port block, and the context only the
+  parent has. The parent judges the agent's report and only then sets its Status from
+  `initiating` to `initiated`. The downstream scan reads that Status, never the folder's
+  files.
+- Machine setup, which has no parent to initiate it, fills in its own files.
+- Initiation lives in `rule/handling-agents` so a control can run it without the skill; it
+  loads the skill only when the folder needs setup or the section.
 
 ## Environment
 
 - ACE is preferred where it exists, never required. An environment may use its own
   CLI and skills instead, so the skill names none of them.
 - An agent started through its environment already has that environment's start and
-  save skills; waking and saving name none.
+  save skills; the rules name none.
 - A control starts agents below it with the command that started its own session.
 - No instruction file keeps an Environment table. Whoever runs a setup onboards the
   folder the way its own environment does, and the parent passes that in the
@@ -102,72 +117,93 @@ appears only as an example name, and no rule rests on what chakrit wants.
 
 ## Agent handling
 
-- The user's "stop" for an agent means wind down: save, clear, exit the harness, exit
-  the shell.
+- **Startup.** Every agent names itself (pane tag, window, harness session), then loads its
+  rules and records, at session start and after a clear, compaction or resume. It renames
+  its window or session only when the name differs. In Claude Code an agent can type
+  `/rename` into its own pane while it works (checked live, 2.1.358, 2026-12-29); other
+  harnesses are unchecked.
+- **Known limit.** A session the user resumes with its old conversation may not notice the
+  resume and skip the startup. Its rules are still in that conversation; only the tag and
+  window name are missing. A wind-up always clears, so it does not have this gap.
+- **Wind-up** means the harness runs in its folder in a clean, saved state: start (which
+  resumes the last session), save, clear, startup message. It is a reset request about the
+  agent's state, not a task.
+- **Wind-down** means saved, cleared, closed: the harness exits, its shell exits, and the
+  agent's idle process panes are closed, so the window closes when nothing else runs in it.
+  The user's "stop" means this.
+- The user can ask any control for either, and it applies downward: each control acts on
+  the agents directly below it and passes the rest to the org control in between. A
+  request covers the agents the user names.
+- **Clearing.** An agent never clears itself. A control clears an agent only when the user
+  asks (wind-up and wind-down included) or before it gives a new task, with the old work
+  saved first. Finishing a task requires a save, never a clear.
 - `clear-context` and `wind-down` require `--saved <location>`; `force-clear` requires
   `--ruling` with the user's quoted words, a last resort. The flag is named `--ruling`,
   not `--reason`, so an agent cannot fill it with a reason of its own. All three log to
   `clears.log`.
-- Agents resume their previous session, which keeps its name marker and settings. On
-  some harnesses a clear followed by no message does not hold, and the next resume
-  reopens the old conversation, so waking an agent always clears it again (reusing a
-  save already reported) and sends the wake message at once.
-- Waking and giving a task are separate messages: an agent given both at once may skip
-  orientation. The control checks the task against the agent's state report first.
-- Messages never interrupt an agent's work. A ruling or reply within its current work
-  needs no wake. A control holds a new task for a busy agent until it reports done or
-  is idle. A task that reaches a busy agent anyway waits for its current work, and the
-  agent's own save carries it through the clear. An agent finishes a wake-up or
-  initiation before taking any task.
-- Messages go through the harness's agent messaging whenever it reaches the receiver,
-  including right after a scripted clear or rename; `scripts/control-agents` is the
-  fallback, and the only way to send keystroke-only commands (`/clear`, `/rename`,
-  `/quit`).
+- On some harnesses a clear followed by no message does not hold, and the next resume
+  reopens the old conversation, so the startup message follows a clear at once.
+- The startup message and a task are separate messages: an agent given both at once may
+  skip its startup. The startup message names the rule entries. The control checks the task
+  against the agent's state report first.
+- Messages never interrupt an agent's work. A ruling or reply within its current work is
+  sent as it is. A control holds a new task for a busy agent until it reports done or is
+  idle. An agent finishes its startup or first start before taking a task.
+- Starting agents goes through the control hierarchy, which keeps the user's windows
+  grouped by org. An agent whose control is not running asks the user to start it.
+- Messages go through the harness's agent messaging whenever it reaches the receiver;
+  `scripts/control-agents` is the fallback, and the only way a control sends
+  keystroke-only commands (`/clear`, `/rename`, `/quit`).
+- Every agent takes the need and the facts from another agent's message, never its
+  mechanism, framing or premises; designs its answer from its own knowledge; and may say
+  no. Relays drop the requester's design too.
 - Two message classes: rulings are the user's decisions and are applied as given; task
   asks may be misread in relay, so the receiver pushes back and the control resolves it
   with the user.
 - Org and machine controls present a plan and get the user's confirmation before each
   new task.
-- Nothing runs upward. A child reaches its parent through agent messaging or asks
-  the user to start the parent and relay. Machine control never acts on a project's
-  pane; it reaches project work through the org control, starting and waking it when
-  it is not running.
+- Machine control never acts on a project's pane.
 - Long-running processes, dev and preview servers included, run only in tmux panes
-  the user can see, never in the harness's own shell. A project control creates and lays
-  out its process panes against `"$TMUX_PANE"`, never a typed pane or window ID, so a
+  the user can see, never in the harness's own shell. An agent creates, lays out and
+  closes its own process panes against `"$TMUX_PANE"`, never a typed pane or window ID, so a
   wrong target cannot land in the window the user is viewing.
 - After a machine or org control is set up or initiated, it scans one level down for
   folders that should get controls, gets the user's approval, and runs the setups. Setup
-  lodges this as a backlog row; a parent sends it as a task after the wake, and the user
-  asks machine control.
+  lodges this as a backlog row; a parent sends it as a task after the initiation, and
+  the user asks machine control.
 
 ## Records
 
-- Registries are Markdown files a control keeps to track shared things; the templates
-  are examples, not a required set.
-- Agent rows hold the slug and Status only; no script reads a registry. The script
-  finds a running agent's pane by the tmux pane option `@agent <agent name>`, which the
-  control sets at start and the agent sets on its own pane at every session start, so
-  it returns after a tmux restart. The script never looks up a folder: it reads the
-  tagged pane's folder and refuses the pane unless that folder sits at the agent's
-  level and its name gives the agent's slug. It refuses the slug `control`, which
-  would match an org control's own tag as one of its projects.
-- Ports nest: machine control grants blocks to org controls, which grant blocks to
-  projects. Heavy-job slots do not nest: only machine control records them, holder
-  `<org>:<project>`; org controls relay requests.
+- Registries are files a control keeps to track shared things; the templates are examples,
+  not a required set. Machine control's live in `registries.data.js`, shown in its
+  `control.html`; an org control's are Markdown files under `registries/`.
+- Agent rows hold the slug and Status only; no script reads a registry. The script finds
+  a running agent's pane by the tmux pane option `@agent <agent name>`, which the agent
+  sets at every startup and a control may set early to reach the pane. The script never
+  looks up a folder: it reads the tagged pane's folder and refuses the pane unless that
+  folder sits at the agent's level and its name gives the agent's slug. It refuses the
+  slug `control`, which would match an org control's own tag as one of its projects.
+- Ports and heavy-job slots go from machine control to org controls to projects; a project
+  never bypasses its org control. Only machine control records slots.
+- **Priority.** An org the user prioritizes gets every slot lent to its control, which
+  shares them without asking machine control. Other orgs queue at machine control behind
+  all of that org's requests. The org control lends a slot back only while nothing of its
+  own wants it, for one job at a time. When the priority ends, the slots return to machine
+  control in request order. Running jobs are never stopped.
 - Machine control alone decides what to pause, serialize or clean up when disk,
   memory or CPU runs low: only the top level sees every agent's work.
 - Engram holds rules, knowledge, decisions, state reports and done tasks. Registries
-  and live tasks stay in files, for now. Without engram, a `memory/` folder per level holds what engram would.
+  and live tasks stay in files, for now. Without engram, a `memory/` folder per level holds
+  what engram would.
 - Knowledge about one component repo goes in that repo's own docs, so it travels with
   the clone.
-- `control.html` is the one page the user checks. It is a fixed template rendering
-  `control.data.js`, the only live task record. Agents edit only the data file for
+- `control.html` is the one page the user checks. It is a fixed template rendering its data
+  files; `control.data.js` is the only live task record. Agents edit only the data files for
   updates, and change `control.html` when the user asks for a different view (pages,
-  columns). The
-  data is JSON wrapped as `window.CONTROL = {...};` and loaded by a script tag, since a
-  page opened from disk cannot `fetch` a local file. Views: Tasks, Needs Attention and
-  Agent Backlog. The page shows no registries or records.
+  columns). The data is JSON wrapped as `window.CONTROL = {...};` and loaded by a script
+  tag, since a page opened from disk cannot `fetch` a local file. Views: Tasks, Needs
+  Attention and Agent Backlog; on machine control's page also Orgs, Ports and Heavy-job
+  slots, from `registries.data.js`. `data-level` on the page's `<body>` says which.
 
 ## Script
 

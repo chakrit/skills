@@ -2,9 +2,8 @@
 
 Engram entry `rule/memory` in project
 `<machine>-control-rules` (without engram, the file
-`~/Documents/control/rules/memory.md`). Memory rules for every control agent at every
-level. Machine control owns this entry. Load it in full at the times your instruction
-file names.
+`~/Documents/control/rules/memory.md`). Memory rules for every agent at every level.
+Machine control owns this entry.
 
 ## Where things go
 
@@ -12,12 +11,14 @@ Engram first. Use files only for what must be read by path or shown on a page.
 
 | What                                                       | With engram (recommended)                | Without engram                            |
 | ---------------------------------------------------------- | ---------------------------------------- | ----------------------------------------- |
-| Rules: level policies, these memory rules, handling agents | engram project `<machine>-control-rules` | `~/Documents/control/rules/<topic>.md`    |
+| Rule entries                                               | engram project `<machine>-control-rules` | `~/Documents/control/rules/<topic>.md`    |
+| An agent's grant: rulings about it, a project's port block | engram, `control/grant` in its project   | `### Grant` in its `## Control` section   |
+| Session saves, ledgers, temporary state kept between steps | engram, the agent's project              | the save skill's files, or `memory/`      |
 | Knowledge and findings an agent recalls when relevant      | engram, the level's project              | `memory/<topic>.md` in the level's folder |
 | Decisions and their reasoning, beyond the quoted ruling    | engram, the level's project              | `memory/<topic>.md`                       |
-| Agents' wake-up and state reports                          | engram, the reporting agent's project    | `memory/<topic>.md`                       |
+| Agents' state reports                                      | engram, the reporting agent's project    | `memory/<topic>.md`                       |
 | Done tasks, once they leave `control.data.js`              | engram, the control's project            | `memory/done-<yyyy-mm>-<slug>.md`         |
-| Registries (ports, heavy-job slots, members)               | files in `registries/`                   | files in `registries/`                    |
+| Registries (ports, heavy-job slots, members)               | files in the control's repo              | files in the control's repo               |
 | Live tasks and Needs Attention                             | `control.data.js`                        | `control.data.js`                         |
 | About one component repo                                   | that repo's own docs tree                | that repo's own docs tree                 |
 
@@ -38,45 +39,36 @@ agent names, so two machines' stores never share a project name.
 
 | Project                     | Holds                                   | Writers                                  |
 | --------------------------- | --------------------------------------- | ---------------------------------------- |
-| `<machine>-control-rules`   | the five rule entries and a rules index | machine control                          |
+| `<machine>-control-rules`   | the rule entries and a rules index      | machine control                          |
 | `<machine>-control`         | machine control's memory                | machine control                          |
 | `<machine>-<org>`           | one org control's memory                | that org control                         |
-| `<machine>-<org>-<project>` | one project control's memory            | that project control                     |
+| `<machine>-<org>-<project>` | one project agent's memory              | that project agent                       |
 
 The project says where an entry lives; the topic key names it inside the project. Save
 at the narrowest level the knowledge applies to. To read another level's knowledge,
 search all projects instead of copying it into your own.
 
-## Loading a rule entry
+If a rule entry has no result with its exact key, stop the work it governs and tell your
+control, or the user when you are machine control. A machine with engram has no rule files
+to fall back to; never work from what you remember of a rule.
 
-An instruction file or a wake message names the rule entries to load. Load each in full
-before the work it governs:
+## Finding what is known
 
-1. `mem_search` with the topic key as the query (for example `rule/policy-org`) and
-   project `<machine>-control-rules`.
-2. Take the result whose `topic_key` equals the key exactly. Other results that merely
-   mention the key are not the rule.
-3. `mem_get_observation` with that result's ID. Search results are truncated; a rule
-   read from a search result alone is incomplete.
-4. If no result has the exact key, stop the work the entry governs and tell your parent
-   control the entry is missing; machine control tells the user. A machine with engram
-   has no rule files to fall back to; never work from what you remember of a rule.
-
-## Session
-
-1. At session start and after a clear or compaction, call `mem_context` for your own
-   project, or read your `memory/` folder's file list without engram. Nothing injects
-   context automatically.
-2. Before concluding something is new, `mem_search` with the area and identifiers
-   (search all projects when the subject may belong to another level), or search
-   `memory/` with `grep -rn` without engram.
+Before concluding something is new, `mem_search` with the area and identifiers (search all
+projects when the subject may belong to another level), or search `memory/` with
+`grep -rn` without engram.
 
 ## Saving
 
-Save before a clear or handoff and report what you saved and where. Use your
-environment's save skill if it has one; otherwise use engram's `mem_session_summary`,
-or a `memory/` file without engram. Save deliberately; nothing saves on its own. Use
-engram's MCP tools and CLI only; never install an engram plugin or hooks.
+Save when you finish a task, before a handoff, and when you are asked to. Report what you
+saved and where. Save deliberately; nothing saves on its own.
+
+With engram, every save lands in engram. Follow your environment's save skill for what to
+write, but where it names a file, such as a session file, a ledger or a state note, write
+the same content to engram under the topic keys below. Files for throwaway output of the
+current step are fine. Without engram, use the save skill's own files or a `memory/` file.
+
+Use engram's MCP tools and CLI only; never install an engram plugin or hooks.
 
 - **Search before saving.** Amend the existing entry or file on a subject instead of
   writing a second one.
@@ -85,14 +77,17 @@ engram's MCP tools and CLI only; never install an engram plugin or hooks.
   engram, the file name is the topic key with `/` replaced by `-`:
   `memory/ports-allocation.md`.
 
-  | Kind                                               | Topic key                   | Type        |
-  | -------------------------------------------------- | --------------------------- | ----------- |
-  | Knowledge and findings                             | `<area>/<subject>`          | any fitting |
-  | Knowledge about a repo with no docs tree           | `<repo>/<subject>`          | any fitting |
-  | A decision and its reasoning                       | `decision/<subject>`        | `decision`  |
-  | The reasoning behind one repo's decision           | `<repo>/decision-<subject>` | `decision`  |
-  | An agent's latest state report (replaces the last) | `status/<agent-name>`       | `manual`    |
-  | A done task (never re-saved)                       | `done/<yyyy-mm>/<slug>`     | `manual`    |
+  | Kind                                               | Topic key                     | Type        |
+  | -------------------------------------------------- | ----------------------------- | ----------- |
+  | Knowledge and findings                             | `<area>/<subject>`            | any fitting |
+  | Knowledge about a repo with no docs tree           | `<repo>/<subject>`            | any fitting |
+  | A decision and its reasoning                       | `decision/<subject>`          | `decision`  |
+  | The reasoning behind one repo's decision           | `<repo>/decision-<subject>`   | `decision`  |
+  | An agent's grant (amend by ID)                     | `control/grant`               | `config`    |
+  | Session save (replaces the last)                   | `session/<agent-name>`        | `manual`    |
+  | Session ledger (amend, never a second entry)       | `session/<agent-name>-ledger` | `manual`    |
+  | An agent's latest state report (replaces the last) | `status/<agent-name>`         | `manual`    |
+  | A done task (never re-saved)                       | `done/<yyyy-mm>/<slug>`       | `manual`    |
 
 - **Never use a `rule/` key** outside the rules project. `rule/` names rule entries
   only.
@@ -104,10 +99,9 @@ engram's MCP tools and CLI only; never install an engram plugin or hooks.
 ## Amending a rule entry
 
 Only machine control amends rule entries, for a ruling from the user or a proposal
-the user approves. Find the entry's ID as "Loading a rule entry" describes, then call
-`mem_update` with that ID and `expected_project: <machine>-control-rules`. Append
-the user's quoted ruling with its date to the entry's "Rulings" section, adding the
-section at the end if it is missing. Never re-save a rule by topic key: a mistyped key
-or project creates a second entry instead of replacing the rule. Without engram, edit
-the file in `~/Documents/control/rules/` and commit it with the quoted ruling in the
-message.
+the user approves. Find the entry's ID by its exact topic key, then call `mem_update` with
+that ID and `expected_project: <machine>-control-rules`. Append the user's quoted ruling
+with its date to the entry's "Rulings" section, adding the section at the end if it is
+missing. Never re-save a rule by topic key: a mistyped key or project creates a second
+entry instead of replacing the rule. Without engram, edit the file in
+`~/Documents/control/rules/` and commit it with the quoted ruling in the message.

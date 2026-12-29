@@ -1,7 +1,8 @@
 /*
- * Data for control.html, which sits next to this file and renders every view, count and
- * link from it. Update the page by editing only this file; change control.html only when
- * the user asks for a different view, column or group.
+ * Tasks and links for control.html, which sits next to this file and renders its views
+ * and counts from it. Machine control's page also reads registries.data.js. Update the
+ * page by editing only the data files; change control.html only when the user asks for a
+ * different view, column or group.
  *
  * The object assigned below, up to the closing "};", is strict JSON: double quotes, no
  * comments, no trailing commas. Values are plain text, never HTML. Keep every key,

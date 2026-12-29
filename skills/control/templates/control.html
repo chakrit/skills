@@ -113,14 +113,21 @@
   /* Views: CSS-only tabs driven by the radio inputs before .shell. */
   input[name=view] { position: absolute; opacity: 0; pointer-events: none; }
   .panel { display: none; }
+  [data-level="org"] #registries { display: none; }
   #view-tasks:checked ~ .shell [for=view-tasks],
   #view-attention:checked ~ .shell [for=view-attention],
-  #view-agents:checked ~ .shell [for=view-agents] {
+  #view-agents:checked ~ .shell [for=view-agents],
+  #view-orgs:checked ~ .shell [for=view-orgs],
+  #view-ports:checked ~ .shell [for=view-ports],
+  #view-heavy-jobs:checked ~ .shell [for=view-heavy-jobs] {
     font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--panel));
   }
   #view-tasks:checked ~ .shell #tasks,
   #view-attention:checked ~ .shell #attention,
-  #view-agents:checked ~ .shell #agents { display: block; }
+  #view-agents:checked ~ .shell #agents,
+  #view-orgs:checked ~ .shell #orgs,
+  #view-ports:checked ~ .shell #ports,
+  #view-heavy-jobs:checked ~ .shell #heavy-jobs { display: block; }
   input[name=view]:focus-visible ~ .shell .views { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius); }
 
   /* Tables: one tbody per group; the tbody class sets the group's tone. */
@@ -149,20 +156,27 @@
   .waiting { --tone: var(--warning); }
   .blocked { --tone: var(--error); }
   .done { --tone: var(--success); }
-  tbody.done td { color: var(--muted); }
+  .initiating { --tone: var(--warning); }
+  .initiated { --tone: var(--info); }
+  .archive { --tone: var(--muted); }
+  tbody.done td, tbody.archive td, tr.free td { color: var(--muted); }
 </style>
 </head>
-<body>
+<body data-level="{{level}}">
 <!--
-  Fixed template: every view, count and link renders from control.data.js next to this
-  file, and agents update the page by editing only that file. Keep the look (colours,
-  fonts, row tokens) so every control page reads the same. Change views, columns or
-  groups here, together with the data shape documented in control.data.js, only when
-  the user asks.
+  Fixed template: every view, count and link renders from control.data.js and, on machine
+  control's page (data-level="machine"), registries.data.js next to this file. An org
+  control's page (data-level="org") has no Registries. Agents update the page by editing
+  only those files. Keep the look (colours, fonts, row tokens) so every control page reads the same.
+  Change views, columns or groups here, together with the data shapes documented in the
+  data files, only when the user asks.
 -->
 <input type="radio" name="view" id="view-tasks">
 <input type="radio" name="view" id="view-attention" checked>
 <input type="radio" name="view" id="view-agents">
+<input type="radio" name="view" id="view-orgs">
+<input type="radio" name="view" id="view-ports">
+<input type="radio" name="view" id="view-heavy-jobs">
 <div class="shell">
 <aside>
   <div class="head">
@@ -175,6 +189,15 @@
     <li><label for="view-attention">Needs Attention <span class="count" id="count-attention"></span></label></li>
     <li><label for="view-agents">Agent Backlog <span class="count" id="count-agents"></span></label></li>
   </ul>
+
+  <nav id="registries">
+    <h2>Registries</h2>
+    <ul class="views">
+      <li><label for="view-orgs">Orgs <span class="count" id="count-orgs"></span></label></li>
+      <li><label for="view-ports">Ports <span class="count" id="count-ports"></span></label></li>
+      <li><label for="view-heavy-jobs">Heavy-job slots <span class="count" id="count-heavy-jobs"></span></label></li>
+    </ul>
+  </nav>
 
   <nav>
     <h2>Links</h2>
@@ -196,6 +219,18 @@
 <section id="agents" class="panel">
   <div class="head"><h2>Agent Backlog</h2><p class="meta">0 items</p></div>
 </section>
+
+<section id="orgs" class="panel">
+  <div class="head"><h2>Orgs</h2><p class="meta">0 items</p></div>
+</section>
+
+<section id="ports" class="panel">
+  <div class="head"><h2>Ports</h2><p class="meta">0 items</p></div>
+</section>
+
+<section id="heavy-jobs" class="panel">
+  <div class="head"><h2>Heavy-job slots</h2><p class="meta">0 items</p></div>
+</section>
 </main>
 </div>
 <script>
@@ -207,6 +242,7 @@
 </script>
 <!-- A script tag, not fetch: browsers block fetch of local files on a file:// page. -->
 <script src="control.data.js"></script>
+<script src="registries.data.js"></script>
 <script>
   // Group order and labels; each key is also the tbody class that sets the group's tone.
   const TASK_GROUPS = [
@@ -246,6 +282,31 @@
     { field: 'problem', label: 'Problem', cell: '', width: '' },
   ];
 
+  const ORG_GROUPS = [
+    { key: 'initiating', label: 'Initiating' },
+    { key: 'initiated', label: 'Initiated' },
+    { key: 'archive', label: 'Archive' },
+  ];
+  const ORG_COLUMNS = [
+    { field: 'org', label: 'Org', cell: '', width: '12rem' },
+    { field: 'status', label: 'Status', cell: 'dim', width: '10rem' },
+    { field: 'github', label: 'GitHub', cell: 'dim', width: '' },
+  ];
+  const PORT_COLUMNS = [
+    { field: 'range', label: 'Range', cell: '', width: '12rem' },
+    { field: 'status', label: 'Status', cell: 'dim', width: '8rem' },
+    { field: 'owner', label: 'Owner', cell: 'dim', width: '' },
+    { field: 'granted', label: 'Granted', cell: 'dim when', width: '8rem' },
+  ];
+  const HEAVY_JOB_COLUMNS = [
+    { field: 'slot', label: 'Slot', cell: '', width: '8rem' },
+    { field: 'takes', label: 'Takes', cell: 'dim', width: '' },
+    { field: 'holder', label: 'Holder', cell: '', width: '14rem' },
+  ];
+  // The port space every org block is granted from; the page lists the gaps as free blocks.
+  const PORT_SPACE = { first: 8000, last: 9000 };
+  const PORT_RANGE = /^(\d+)–(\d+)$/;
+
   const LINK_SCHEMA = { label: text, href: relativeHref };
   const CONTROL_SCHEMA = {
     title: text,
@@ -255,38 +316,104 @@
     backlog: shape(groupsSchema(BACKLOG_GROUPS, BACKLOG_COLUMNS)),
     links: listOf(shape(LINK_SCHEMA)),
   };
-  const NOT_LOADED = 'window.CONTROL is not set: control.data.js is missing next to this '
-    + 'page, has a syntax error, or does not assign window.CONTROL.';
+  const REGISTRIES_SCHEMA = {
+    orgs: listOf(shape({ org: text, status: oneOf(ORG_GROUPS.map((group) => group.key)), github: text })),
+    ports: portBlocks,
+    heavyJobs: listOf(shape(rowSchema(HEAVY_JOB_COLUMNS))),
+  };
+  const CONTROL_NOT_LOADED = 'window.CONTROL is not set: control.data.js is missing next to '
+    + 'this page, has a syntax error, or does not assign window.CONTROL.';
+  const REGISTRIES_NOT_LOADED = 'window.REGISTRIES is not set: registries.data.js is missing '
+    + 'next to this page, has a syntax error, or does not assign window.REGISTRIES.';
 
-  const data = window.CONTROL;
-  const problems = isRecord(data) ? shapeProblems(data, CONTROL_SCHEMA, 'CONTROL') : [NOT_LOADED];
+  const LEVEL_NOT_SET = 'The data-level of <body> in control.html must be machine or org.';
+
+  const level = document.body.dataset.level;
+  const control = window.CONTROL;
+  const registries = window.REGISTRIES;
+  const problems = [
+    ...(['machine', 'org'].includes(level) ? [] : [LEVEL_NOT_SET]),
+    ...dataProblems(control, CONTROL_SCHEMA, 'CONTROL', CONTROL_NOT_LOADED),
+    ...(level === 'machine'
+      ? dataProblems(registries, REGISTRIES_SCHEMA, 'REGISTRIES', REGISTRIES_NOT_LOADED)
+      : []),
+  ];
   if (problems.length > 0) {
     renderProblems(problems);
   } else {
-    render(data);
+    render(control);
+    if (level === 'machine') renderRegistries(registries);
   }
 
   // Rendering. Every data value enters the page through textContent or an href.
 
-  function render(control) {
-    const taskCount = TASK_GROUPS.flatMap((group) => control.tasks[group.key]).length;
-    const attentionCount = control.attention.flatMap((entry) => entry.items).length;
-    const backlogCount = BACKLOG_GROUPS.flatMap((group) => control.backlog[group.key]).length;
+  function render(page) {
+    const taskCount = TASK_GROUPS.flatMap((group) => page.tasks[group.key]).length;
+    const attentionCount = page.attention.flatMap((entry) => entry.items).length;
+    const backlogCount = BACKLOG_GROUPS.flatMap((group) => page.backlog[group.key]).length;
 
-    document.title = control.title;
-    document.getElementById('title').textContent = control.title;
-    document.getElementById('updated').textContent = `updated ${control.updated}`;
-    document.getElementById('links').append(...linkItems(control.links));
-    fillView('tasks', TASK_COLUMNS, statusBodies(control.tasks, TASK_GROUPS, TASK_COLUMNS), taskCount);
-    fillView('attention', ATTENTION_COLUMNS, attentionBodies(control.attention), attentionCount);
-    fillView('agents', BACKLOG_COLUMNS, statusBodies(control.backlog, BACKLOG_GROUPS, BACKLOG_COLUMNS), backlogCount);
+    document.title = page.title;
+    document.getElementById('title').textContent = page.title;
+    document.getElementById('updated').textContent = `updated ${page.updated}`;
+    document.getElementById('links').append(...linkItems(page.links));
+    fillView('tasks', TASK_COLUMNS, statusBodies(page.tasks, TASK_GROUPS, TASK_COLUMNS), taskCount);
+    fillView('attention', ATTENTION_COLUMNS, attentionBodies(page.attention), attentionCount);
+    fillView('agents', BACKLOG_COLUMNS, statusBodies(page.backlog, BACKLOG_GROUPS, BACKLOG_COLUMNS), backlogCount);
     document.getElementById('count-attention').classList.toggle('hot', attentionCount > 0);
+  }
+
+  function renderRegistries(registry) {
+    const orgsByStatus = Object.fromEntries(ORG_GROUPS.map((group) =>
+      [group.key, registry.orgs.filter((org) => org.status === group.key)]));
+    const slotBody = element('tbody');
+    slotBody.append(...registry.heavyJobs.map((row) => cellRow(row, HEAVY_JOB_COLUMNS)));
+    const blocks = blocksInPortSpace(registry.ports);
+    const blockBody = element('tbody');
+    blockBody.append(...blocks.map(blockRow));
+
+    fillView('orgs', ORG_COLUMNS, statusBodies(orgsByStatus, ORG_GROUPS, ORG_COLUMNS), registry.orgs.length);
+    fillView('ports', PORT_COLUMNS, [blockBody], blocks.length);
+    fillView('heavy-jobs', HEAVY_JOB_COLUMNS, [slotBody], registry.heavyJobs.length);
+  }
+
+  // Ports: every block in PORT_SPACE in port order, one row each, granted and free mixed;
+  // the free blocks are the gaps between granted ones. Validation has already refused
+  // blocks that overlap or leave PORT_SPACE.
+  function blocksInPortSpace(ports) {
+    const granted = inPortOrder(ports).map((port) => ({ ...port, status: 'granted' }));
+    const free = freeRanges(granted.map((port) => portBounds(port.range)))
+      .map((bounds) => ({ range: `${bounds.first}–${bounds.last}`, status: 'free', owner: '', granted: '' }));
+    return inPortOrder([...granted, ...free]);
+  }
+
+  // The status class mutes free rows.
+  function blockRow(block) {
+    const row = cellRow(block, PORT_COLUMNS);
+    row.className = block.status;
+    return row;
+  }
+
+  function freeRanges(blocks) {
+    const firsts = [PORT_SPACE.first, ...blocks.map((block) => block.last + 1)];
+    const lasts = [...blocks.map((block) => block.first - 1), PORT_SPACE.last];
+    return firsts
+      .map((first, index) => ({ first, last: lasts[index] }))
+      .filter((bounds) => bounds.first <= bounds.last);
+  }
+
+  function inPortOrder(ports) {
+    return [...ports].sort((a, b) => portBounds(a.range).first - portBounds(b.range).first);
+  }
+
+  function portBounds(range) {
+    const [, first, last] = range.match(PORT_RANGE);
+    return { first: Number(first), last: Number(last) };
   }
 
   function renderProblems(found) {
     const head = element('div', 'head');
     head.append(element('h2', '', 'Control data error'),
-      element('p', 'meta', 'Fix control.data.js, then reload this page.'));
+      element('p', 'meta', 'Fix the file each problem names, then reload this page.'));
     const rows = found.map((problem) => ({ problem }));
     const body = groupBody('blocked', ['Problems'], rows, PROBLEM_COLUMNS);
     const section = element('section');
@@ -300,8 +427,12 @@
     const section = document.getElementById(id);
 
     section.append(columnTable(columns, bodies));
-    section.querySelector('.meta').textContent = rowCount === 1 ? '1 item' : `${rowCount} items`;
+    section.querySelector('.meta').textContent = itemCount(rowCount);
     document.getElementById(`count-${id}`).textContent = String(rowCount);
+  }
+
+  function itemCount(rowCount) {
+    return rowCount === 1 ? '1 item' : `${rowCount} items`;
   }
 
   function columnTable(columns, bodies) {
@@ -374,6 +505,10 @@
 
   // Validation: a check takes (value, path) and returns a list of problem messages.
 
+  function dataProblems(value, schema, path, notLoaded) {
+    return isRecord(value) ? shapeProblems(value, schema, path) : [notLoaded];
+  }
+
   function shapeProblems(value, schema, path) {
     if (!isRecord(value)) return [`${path} must be an object`];
 
@@ -411,6 +546,36 @@
 
   function text(value, path) {
     return typeof value === 'string' ? [] : [`${path} must be a string`];
+  }
+
+  function oneOf(allowed) {
+    return (value, path) => allowed.includes(value)
+      ? []
+      : [`${path} must be one of: ${allowed.join(', ')}`];
+  }
+
+  // Free ranges are the gaps between blocks, so every block must sit inside PORT_SPACE
+  // and no two may overlap; otherwise the computed free list would be wrong.
+  function portBlocks(value, path) {
+    const rowProblems = listOf(shape({ range: portRange, owner: text, granted: text }))(value, path);
+    if (rowProblems.length > 0) return rowProblems;
+
+    const ordered = inPortOrder(value);
+    return ordered.slice(1)
+      .map((block, index) => ({ before: ordered[index], after: block }))
+      .filter((pair) => portBounds(pair.after.range).first <= portBounds(pair.before.range).last)
+      .map((pair) => `${path}: ${pair.before.range} (${pair.before.owner}) overlaps `
+        + `${pair.after.range} (${pair.after.owner})`);
+  }
+
+  function portRange(value, path) {
+    if (typeof value !== 'string') return text(value, path);
+    if (!PORT_RANGE.test(value)) return [`${path} must look like 8000–8019`];
+
+    const bounds = portBounds(value);
+    const inSpace = PORT_SPACE.first <= bounds.first && bounds.first <= bounds.last
+      && bounds.last <= PORT_SPACE.last;
+    return inSpace ? [] : [`${path} must run low to high inside ${PORT_SPACE.first}–${PORT_SPACE.last}`];
   }
 
   function relativeHref(value, path) {
