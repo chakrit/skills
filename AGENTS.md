@@ -38,10 +38,9 @@ Applies only inside a control setup of chakrit's: this folder is one of the fold
 the table and the org control's folder, `control` beside it, exists on this machine. If
 either is not true, ignore this section; it belongs to another person's agent setup.
 
-| Folder                       | You are               | Org control            | Engram project        |
-| ---------------------------- | --------------------- | ---------------------- | --------------------- |
-| `~/work/chakrit/skills`      | `ga42:chakrit:skills` | `ga42:chakrit:control` | `ga42-chakrit-skills` |
-| `~/Documents/chakrit/skills` | `lz49:chakrit:skills` | `lz49:chakrit:control` | `lz49-chakrit-skills` |
+| Folder                  | You are               | Org control            | Engram project        |
+| ----------------------- | --------------------- | ---------------------- | --------------------- |
+| `~/work/chakrit/skills` | `ga42:chakrit:skills` | `ga42:chakrit:control` | `ga42-chakrit-skills` |
 
 Inside the setup, you are a project control under that org control. Your standing grant
 (this `## Control` section in full: session start, rule entries, rulings, ports,
@@ -60,15 +59,15 @@ topic keys `rule/memory` gives:
 
 ## The control setup running this agent is not the control skill
 
-The agent editing this repository usually runs as a controlled agent in chakrit's own
-control setup: a control agent wakes it, relays tasks and rulings, and it loads live
+The agent editing this repository usually runs as a project agent in chakrit's own
+control setup: a control agent relays tasks and rulings to it, and it loads live
 rules from engram project `<machine>-control-rules` (or `~/Documents/control/rules/`
 without engram). Machine control installed those rules from an earlier version of the
 `control` skill and amends them on its own, so they and `skills/control/` drift apart in
 both directions. Mixing the two either leaves a warranted skill change unmade or edits
 the skill to match one machine's live setup.
 
-- Follow the live rules for your own conduct as a controlled agent: messaging,
+- Follow the live rules for your own conduct as a project agent: messaging,
   reporting, resources, memory. They do not tell you what the skill says or should say.
 - Judge a change to `skills/control/` only against the skill's own files, its spec and
   chakrit's rulings on the skill, as for any skill. A live rule that already holds a
@@ -127,7 +126,7 @@ proposing, discussing or editing a change to a skill, build that model first:
    live on the machine.
 3. For each file the change touches, name the agent that reads it first and what that
    agent is doing at that moment (in the control skill: a control starting an agent, a
-   project control just woken, a setup running in another org's environment). Write
+   project agent just started, a setup running in another org's environment). Write
    only what that agent needs for that task and cannot already get from its own
    context: its instruction file, the instructions and skills its environment loads,
    its harness. A fact the reader already gets from its environment does not belong in
@@ -144,8 +143,9 @@ proposing, discussing or editing a change to a skill, build that model first:
 An audit checks a skill's integrity against what already exists: its own files and
 chakrit's rulings on it, recorded with chakrit's words in the session ledger and, for
 older rulings on the control skill, entry `control/rulings` (frozen) in lz49's engram
-project `lz49-chakrit-skills`. The Control section says where the ledger is; outside a
-control setup it is `.ace/save.ledger.md`. A fix makes the skill agree with itself and with those rulings.
+project `lz49-chakrit-skills`. Inside a control setup, `rule/memory` says where the
+ledger is; outside one it is `.ace/save.ledger.md`. A fix makes the skill agree with
+itself and with those rulings.
 It never adds a requirement, step, check, branch or stop condition that no ruling asked
 for, and never widens or narrows a ruling. The tempting failure is to fill each gap an
 audit finds with a plausible new step and cite a general ruling ("align all layers",
@@ -185,7 +185,7 @@ for.
 - `.agents/skills/` contains generated links. Edit owned packages through `skills/`.
 - `.ace/` is ignored by git and holds temporary source checkouts and the import project.
   Session records go there only outside a control setup; inside one they go to engram, as
-  the Control section says.
+  `rule/memory` says.
 
 Keep skill packages usable independently of the agent application used to maintain
 this school. Preserve the sibling relationship between kien-thai and kode-thai.
